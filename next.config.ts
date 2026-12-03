@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // PGlite carga archivos WASM propios; no debe pasar por el bundler.
+  serverExternalPackages: ["@electric-sql/pglite"],
 };
 
 export default nextConfig;

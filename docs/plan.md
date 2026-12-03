@@ -3,6 +3,9 @@
 ## Decisiones tomadas
 - Web instalable (PWA), multiusuario con login.
 - Análisis de fotos con IA: etapa 2. Primero, carga manual de cantidades.
+- Base de datos: PGlite local mientras se desarrolla (sin cupo libre en Supabase). Para
+  pasar a Supabase: crear el proyecto, poner su connection string en `DATABASE_URL` y correr
+  `npm run db:migrate`. Better Auth se mantiene; Supabase se usa solo como servidor Postgres.
 
 ## Etapa 1 (núcleo)
 1. **Perfil**: sexo, edad, peso, altura, % de grasa, nivel de actividad.
