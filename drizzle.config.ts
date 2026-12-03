@@ -1,7 +1,8 @@
 import { mkdirSync } from "node:fs";
 import { defineConfig } from "drizzle-kit";
 
-const url = process.env.DATABASE_URL;
+// Las migraciones usan la conexión directa si existe (Neon la expone como DATABASE_URL_UNPOOLED).
+const url = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
 const pgliteDir = process.env.PGLITE_DIR ?? "./data/pglite";
 if (!url) mkdirSync(pgliteDir, { recursive: true });
 

@@ -14,11 +14,18 @@ async function createDb(): Promise<Db> {
   if (url) {
     const { drizzle } = await import("drizzle-orm/postgres-js");
     const { default: postgres } = await import("postgres");
-    // prepare: false es necesario con el pooler de Supabase (modo transaction).
-    return drizzle(postgres(url, { prepare: false }), { schema });
+    // prepare: false es necesario con poolers en modo transaction (Supabase, Neon).
+    // En serverless (Vercel) cada instancia abre su propio pool: conviene que sea chico.
+    const max = Number(process.env.DATABASE_POOL_MAX ?? 5);
+    return drizzle(postgres(url, { prepare: false, max }), { schema });
   }
   const { drizzle } = await import("drizzle-orm/pglite");
   const { PGlite } = await import("@electric-sql/pglite");
+  // El build de Next usa varios procesos a la vez y PGlite no admite eso sobre una carpeta.
+  // En el build no se leen datos, así que alcanza con una base vacía en memoria.
+  if (process.env.NEXT_PHASE === "phase-production-build") {
+    return drizzle(new PGlite(), { schema });
+  }
   const { mkdirSync } = await import("node:fs");
   const dir = process.env.PGLITE_DIR ?? "./data/pglite";
   mkdirSync(dir, { recursive: true });

@@ -14,7 +14,10 @@ intercambiables, registra comidas y entrenamientos, y muestra el balance real.
 ## Comandos
 - `npm run dev` · `npm run build` · `npm run lint` · `npm run typecheck` · `npm test`
 - `npm run db:generate` (crear migración tras cambiar `src/db/schema.ts`) · `npm run db:migrate` · `npm run db:studio`
-- `npm run admin:grant -- <email>` — da rol de administrador a un usuario ya registrado
+- `npm run admin:grant -- <email>` — da rol de administrador a un usuario ya registrado.
+  También son admin los emails de la variable `ADMIN_EMAILS`.
+- Producción: Vercel + Neon (ver `docs/deploy.md`). Vercel corre `vercel-build`: chequea
+  variables, aplica migraciones y compila.
 - Con PGlite, los comandos de base (`db:*`, `admin:grant`) se corren con la app detenida:
   PGlite no admite dos procesos sobre la misma carpeta.
 
