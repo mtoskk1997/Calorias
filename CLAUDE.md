@@ -14,11 +14,16 @@ intercambiables, registra comidas y entrenamientos, y muestra el balance real.
 ## Comandos
 - `npm run dev` · `npm run build` · `npm run lint` · `npm run typecheck` · `npm test`
 - `npm run db:generate` (crear migración tras cambiar `src/db/schema.ts`) · `npm run db:migrate` · `npm run db:studio`
+- `npm run admin:grant -- <email>` — da rol de administrador a un usuario ya registrado
+- Con PGlite, los comandos de base (`db:*`, `admin:grant`) se corren con la app detenida:
+  PGlite no admite dos procesos sobre la misma carpeta.
 
 ## Estructura
 - `src/lib/nutrition/` — metabolismo basal, gasto diario, objetivos, macros (lógica pura)
 - `src/lib/training/` — calorías por ejercicio (MET), rutinas
-- `src/db/` — esquema Drizzle y cliente (solo servidor)
+- `src/db/` — esquema Drizzle y cliente (solo servidor, una instancia por proceso)
+- `src/server/` — acceso a datos y guardas de sesión (`requireUser`, `requireAdmin`)
+- `src/app/` — pantallas: `/ingresar`, `/perfil`, `/plan`, `/admin/config`
 - `src/lib/auth.ts` / `auth-client.ts` — Better Auth servidor / cliente
 - `docs/` — plan del producto y decisiones
 
@@ -27,6 +32,8 @@ intercambiables, registra comidas y entrenamientos, y muestra el balance real.
 - Unidades: kg, cm, kcal, gramos, minutos. Nada de libras ni pulgadas.
 - Toda tabla con datos de usuario tiene `user_id` y toda consulta filtra por el usuario de la
   sesión (no hay RLS: el control de acceso está en el código del servidor).
+- Los criterios de cálculo viven en `nutrition_config` (versionada: se inserta, nunca se edita).
+  Los valores por defecto están en `src/lib/nutrition/config.ts`. Cada plan guarda su `config_id`.
 - Solo SQL compatible con PostgreSQL estándar, para que el pase a Supabase sea cambiar `DATABASE_URL`.
 - Textos de la interfaz en español rioplatense.
 - Nunca commitear `.env.local` ni claves.

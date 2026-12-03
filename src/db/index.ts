@@ -1,11 +1,15 @@
 import "server-only";
+import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import * as schema from "./schema";
+
+/** Tipo común a PGlite y postgres-js. */
+export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
 
 /**
  * Sin DATABASE_URL → PGlite (PostgreSQL embebido) guardado en PGLITE_DIR (por defecto ./data/pglite).
  * Con DATABASE_URL → PostgreSQL remoto (p. ej. Supabase). Mismo esquema y mismas migraciones.
  */
-async function createDb() {
+async function createDb(): Promise<Db> {
   const url = process.env.DATABASE_URL;
   if (url) {
     const { drizzle } = await import("drizzle-orm/postgres-js");
@@ -21,9 +25,9 @@ async function createDb() {
   return drizzle(new PGlite(dir), { schema });
 }
 
-type Db = Awaited<ReturnType<typeof createDb>>;
-
-// Una sola instancia por proceso (evita abrir PGlite dos veces con el recargado en caliente).
-const globalForDb = globalThis as unknown as { db?: Db };
-export const db: Db = globalForDb.db ?? (await createDb());
-if (process.env.NODE_ENV !== "production") globalForDb.db = db;
+// Una sola instancia por proceso. Next evalúa este módulo más de una vez (rutas de API, páginas,
+// recarga en caliente) y dos instancias de PGlite sobre la misma carpeta no ven los cambios de la
+// otra. Se guarda la promesa para que dos evaluaciones simultáneas no abran dos instancias.
+const globalForDb = globalThis as unknown as { calorias_db?: Promise<Db> };
+globalForDb.calorias_db ??= createDb();
+export const db: Db = await globalForDb.calorias_db;

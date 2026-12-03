@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "admin:grant": "node --env-file-if-exists=.env.local scripts/make-admin.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.1",

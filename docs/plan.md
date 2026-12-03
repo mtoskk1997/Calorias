@@ -22,10 +22,23 @@
 - Foto del plato → identificación de alimentos y estimación de gramos (API de Claude con
   visión), con confirmación y corrección del usuario.
 
-## Pendiente de definir
-- Umbrales de % de grasa para elegir el objetivo y el tamaño del déficit o superávit.
-- Fuente de la tabla de alimentos (p. ej. tabla argentina de composición o USDA).
-- Aviso médico en el registro.
+## Criterios de cálculo (editables desde /admin/config)
+- Objetivo por % de grasa — hombres: <12 volumen, 12–18 recomposición, 18–25 déficit moderado,
+  >25 déficit agresivo. Mujeres: <20, 20–26, 26–33, >33.
+- Calorías sobre mantenimiento: volumen +10 %, recomposición −10 %, déficit −20 %, agresivo −25 %.
+  Nunca por debajo del metabolismo basal ni de 1500 kcal (hombres) / 1200 kcal (mujeres).
+- Proteína 2,6 g/kg de masa magra (2,3 en volumen); grasas 0,8 g/kg de peso y mínimo 20 % de
+  las kcal; carbohidratos, el resto.
+- Actividad: 8.000–10.000 pasos y 3–4 días de gimnasio en déficit/recomposición; 4 días en volumen.
+- Sin % de grasa cargado se estima por IMC (Deurenberg), avisando que es impreciso.
+- El usuario puede elegir otro objetivo; la app muestra un aviso.
+
+## Hecho
+- Login, perfil con historial de peso, diagnóstico y plan, rol admin y panel de criterios.
+
+## Próximo
+- Tabla de alimentos (unos 60 comunes, valores USDA, nombres en castellano), editable por el admin,
+  y opciones intercambiables por grupo en el plan.
 
 ## Limitaciones a comunicar al usuario
 - Las calorías quemadas son estimaciones (±15–25 %); el plan se recalibra con el peso real.

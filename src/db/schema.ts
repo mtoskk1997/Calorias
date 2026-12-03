@@ -1,4 +1,17 @@
-import { boolean, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  date,
+  doublePrecision,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  serial,
+  text,
+  timestamp,
+} from "drizzle-orm/pg-core";
+import type { NutritionConfig } from "@/lib/nutrition/config";
 
 // Tablas de Better Auth. Los nombres de campo deben coincidir con los que espera la librería.
 
@@ -8,6 +21,11 @@ export const user = pgTable("user", {
   email: text("email").notNull().unique(),
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
+  // Plugin admin de Better Auth
+  role: text("role").default("user"),
+  banned: boolean("banned").default(false),
+  banReason: text("ban_reason"),
+  banExpires: timestamp("ban_expires"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
@@ -20,6 +38,7 @@ export const session = pgTable("session", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
   ipAddress: text("ip_address"),
   userAgent: text("user_agent"),
+  impersonatedBy: text("impersonated_by"),
   userId: text("user_id")
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),
@@ -51,3 +70,80 @@ export const verification = pgTable("verification", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
+
+// ── Dominio ─────────────────────────────────────────────────────────────
+
+export const sexEnum = pgEnum("sex", ["male", "female"]);
+export const activityLevelEnum = pgEnum("activity_level", [
+  "sedentary",
+  "light",
+  "moderate",
+  "active",
+  "very_active",
+]);
+export const goalEnum = pgEnum("goal", ["bulk", "recomp", "cut", "aggressive_cut"]);
+
+/** Datos que cambian poco. El peso y el % de grasa van en `bodyMeasurement`. */
+export const profile = pgTable("profile", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  sex: sexEnum("sex").notNull(),
+  birthDate: date("birth_date", { mode: "date" }).notNull(),
+  heightCm: doublePrecision("height_cm").notNull(),
+  activityLevel: activityLevelEnum("activity_level").notNull(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+/** Historial de peso y % de grasa (base para medir el progreso). */
+export const bodyMeasurement = pgTable(
+  "body_measurement",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    measuredAt: timestamp("measured_at").notNull().defaultNow(),
+    weightKg: doublePrecision("weight_kg").notNull(),
+    bodyFatPct: doublePrecision("body_fat_pct"),
+  },
+  (t) => [index("body_measurement_user_idx").on(t.userId, t.measuredAt)],
+);
+
+/** Configuración versionada: nunca se edita una fila, se inserta una nueva. La vigente es la de mayor id. */
+export const nutritionConfig = pgTable("nutrition_config", {
+  id: serial("id").primaryKey(),
+  config: jsonb("config").$type<NutritionConfig>().notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+});
+
+/** Plan calculado. Guarda los datos de entrada y la versión de configuración usada. */
+export const plan = pgTable(
+  "plan",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    /** null = valores por defecto del código. */
+    configId: integer("config_id").references(() => nutritionConfig.id),
+    measurementId: integer("measurement_id")
+      .notNull()
+      .references(() => bodyMeasurement.id),
+    age: integer("age").notNull(),
+    activityLevel: activityLevelEnum("activity_level").notNull(),
+    goal: goalEnum("goal").notNull(),
+    recommendedGoal: goalEnum("recommended_goal").notNull(),
+    bodyFatPct: doublePrecision("body_fat_pct").notNull(),
+    bodyFatEstimated: boolean("body_fat_estimated").notNull(),
+    bmr: integer("bmr").notNull(),
+    maintenanceKcal: integer("maintenance_kcal").notNull(),
+    targetKcal: integer("target_kcal").notNull(),
+    proteinG: integer("protein_g").notNull(),
+    fatG: integer("fat_g").notNull(),
+    carbsG: integer("carbs_g").notNull(),
+  },
+  (t) => [index("plan_user_idx").on(t.userId, t.createdAt)],
+);
