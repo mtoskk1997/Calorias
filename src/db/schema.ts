@@ -147,3 +147,28 @@ export const plan = pgTable(
   },
   (t) => [index("plan_user_idx").on(t.userId, t.createdAt)],
 );
+
+export const foodGroupEnum = pgEnum("food_group", ["protein", "carb", "fat", "fruit", "vegetable"]);
+
+/** Tabla de alimentos (valores cada 100 g). Editable por el admin; no se borra, se desactiva. */
+export const food = pgTable(
+  "food",
+  {
+    id: serial("id").primaryKey(),
+    name: text("name").notNull().unique(),
+    group: foodGroupEnum("group").notNull(),
+    kcal: doublePrecision("kcal").notNull(),
+    proteinG: doublePrecision("protein_g").notNull(),
+    carbsG: doublePrecision("carbs_g").notNull(),
+    fatG: doublePrecision("fat_g").notNull(),
+    unitName: text("unit_name"),
+    unitG: doublePrecision("unit_g"),
+    forMain: boolean("for_main").notNull().default(true),
+    forSnack: boolean("for_snack").notNull().default(true),
+    active: boolean("active").notNull().default(true),
+    sortOrder: integer("sort_order").notNull().default(0),
+    source: text("source"),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("food_group_idx").on(t.group, t.sortOrder)],
+);

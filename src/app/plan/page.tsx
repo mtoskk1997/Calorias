@@ -2,17 +2,19 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { GOAL_LABELS, GOALS } from "@/lib/nutrition/config";
 import { describeWeeklyChange } from "@/lib/nutrition/plan";
+import { listActiveFoods } from "@/server/foods";
 import { getPlanDetail } from "@/server/profile";
 import { requireUser } from "@/server/session";
 import { changeGoal, recalculate } from "./actions";
+import { Meals } from "./meals";
 
 const fmt = (n: number) => n.toLocaleString("es-AR");
 
 export default async function PlanPage() {
   const user = await requireUser();
-  const data = await getPlanDetail(user.id);
+  const [data, foods] = await Promise.all([getPlanDetail(user.id), listActiveFoods()]);
   if (!data) redirect("/perfil");
-  const { detail: p, weightKg, configOutdated } = data;
+  const { detail: p, weightKg, configOutdated, config } = data;
 
   const diff = p.targetKcal - p.maintenanceKcal;
   const macros = [
@@ -68,6 +70,12 @@ export default async function PlanPage() {
           ))}
         </div>
       </section>
+
+      <Meals
+        daily={{ kcal: p.targetKcal, proteinG: p.proteinG, carbsG: p.carbsG, fatG: p.fatG }}
+        foods={foods}
+        config={config}
+      />
 
       <section className="grid gap-4 sm:grid-cols-2">
         <div className="card">

@@ -33,12 +33,18 @@
 - Sin % de grasa cargado se estima por IMC (Deurenberg), avisando que es impreciso.
 - El usuario puede elegir otro objetivo; la app muestra un aviso.
 
+- Comidas: desayuno 25 %, almuerzo 30 %, merienda 15 %, cena 30 % (editable). En cada comida,
+  opciones intercambiables por grupo con la cantidad que cubre la meta de ese macro. Las grasas
+  agregadas cubren el 50 % de las grasas de la comida (el resto viene de los otros alimentos).
+  Se ocultan opciones que se llevarían más del 60 % de las kcal de la comida (40 % en grasas) o
+  más de 6 unidades. Verduras: mínimo 150 g libres en comidas principales.
+
 ## Hecho
 - Login, perfil con historial de peso, diagnóstico y plan, rol admin y panel de criterios.
+- Tabla de 65 alimentos (USDA) editable en /admin/alimentos y comidas con opciones en el plan.
 
 ## Próximo
-- Tabla de alimentos (unos 60 comunes, valores USDA, nombres en castellano), editable por el admin,
-  y opciones intercambiables por grupo en el plan.
+- Registro de comidas: armar el plato (alimentos y gramos) y ver lo consumido contra la meta.
 
 ## Limitaciones a comunicar al usuario
 - Las calorías quemadas son estimaciones (±15–25 %); el plan se recalibra con el peso real.

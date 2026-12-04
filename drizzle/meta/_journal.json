@@ -15,6 +15,20 @@
       "when": 1796261904077,
       "tag": "0001_perfil_plan_config",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796394924693,
+      "tag": "0002_alimentos",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796394925479,
+      "tag": "0003_carga_alimentos",
+      "breakpoints": true
     }
   ]
 }

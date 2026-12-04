@@ -2,7 +2,12 @@ import "server-only";
 import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { nutritionConfig } from "@/db/schema";
-import { DEFAULT_NUTRITION_CONFIG, type NutritionConfig, nutritionConfigSchema } from "@/lib/nutrition/config";
+import {
+  DEFAULT_NUTRITION_CONFIG,
+  type NutritionConfig,
+  normalizeConfig,
+  nutritionConfigSchema,
+} from "@/lib/nutrition/config";
 
 export interface ActiveConfig {
   /** null = valores por defecto del código (nunca se guardó una configuración). */
@@ -12,13 +17,13 @@ export interface ActiveConfig {
 
 export async function getActiveConfig(): Promise<ActiveConfig> {
   const [row] = await db.select().from(nutritionConfig).orderBy(desc(nutritionConfig.id)).limit(1);
-  return row ? { id: row.id, config: row.config } : { id: null, config: DEFAULT_NUTRITION_CONFIG };
+  return row ? { id: row.id, config: normalizeConfig(row.config) } : { id: null, config: DEFAULT_NUTRITION_CONFIG };
 }
 
 export async function getConfigById(id: number | null): Promise<NutritionConfig> {
   if (id == null) return DEFAULT_NUTRITION_CONFIG;
   const [row] = await db.select().from(nutritionConfig).where(eq(nutritionConfig.id, id));
-  return row?.config ?? DEFAULT_NUTRITION_CONFIG;
+  return row ? normalizeConfig(row.config) : DEFAULT_NUTRITION_CONFIG;
 }
 
 export async function saveConfig(config: NutritionConfig, userId: string) {

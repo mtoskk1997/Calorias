@@ -35,6 +35,27 @@ const activity = z
     message: "El mínimo no puede superar al máximo",
   });
 
+export const MEAL_KINDS = ["main", "snack"] as const;
+export type MealKind = (typeof MEAL_KINDS)[number];
+export const MEAL_KIND_LABELS: Record<MealKind, string> = {
+  main: "Comida principal",
+  snack: "Desayuno o merienda",
+};
+
+const meal = z.object({
+  name: z.string().trim().min(1, "Poné un nombre a la comida").max(30),
+  kind: z.enum(MEAL_KINDS),
+  /** % de las calorías y macros del día. */
+  pct: z.number().min(5).max(70),
+});
+
+export const DEFAULT_MEALS: z.infer<typeof meal>[] = [
+  { name: "Desayuno", kind: "snack", pct: 25 },
+  { name: "Almuerzo", kind: "main", pct: 30 },
+  { name: "Merienda", kind: "snack", pct: 15 },
+  { name: "Cena", kind: "main", pct: 30 },
+];
+
 export const nutritionConfigSchema = z.object({
   goalThresholds: z.object({ male: thresholds, female: thresholds }),
   /** Ajuste sobre las calorías de mantenimiento, en %. */
@@ -66,9 +87,23 @@ export const nutritionConfigSchema = z.object({
     minPctCalories: z.number().min(10).max(40),
   }),
   activity: z.object({ bulk: activity, recomp: activity, cut: activity, aggressive_cut: activity }),
+  // Campos agregados después: tienen valor por defecto para que las versiones guardadas antes sigan valiendo.
+  meals: z
+    .array(meal)
+    .min(2, "Tiene que haber al menos 2 comidas")
+    .max(6, "Como máximo 6 comidas")
+    .refine((m) => Math.abs(m.reduce((a, x) => a + x.pct, 0) - 100) < 0.5, {
+      message: "Los porcentajes de las comidas tienen que sumar 100",
+    })
+    .default(DEFAULT_MEALS),
+  /** % de las grasas de cada comida que se cubre con alimentos del grupo grasas (aceite, palta…). El resto lo aportan las proteínas y los carbohidratos. */
+  addedFatSharePct: z.number().min(0).max(100).default(50),
+  /** Mínimo de verduras por comida principal, en gramos. */
+  vegetablesMinG: z.number().int().min(0).max(1000).default(150),
 });
 
 export type NutritionConfig = z.infer<typeof nutritionConfigSchema>;
+export type Meal = NutritionConfig["meals"][number];
 
 export const DEFAULT_NUTRITION_CONFIG: NutritionConfig = {
   goalThresholds: {
@@ -91,4 +126,16 @@ export const DEFAULT_NUTRITION_CONFIG: NutritionConfig = {
     cut: { steps: [8000, 10000], gymDays: [3, 4] },
     aggressive_cut: { steps: [8000, 10000], gymDays: [3, 4] },
   },
+  meals: DEFAULT_MEALS,
+  addedFatSharePct: 50,
+  vegetablesMinG: 150,
 };
+
+/** Completa con valores por defecto una configuración guardada con una versión anterior del esquema. */
+export function normalizeConfig(stored: unknown): NutritionConfig {
+  const parsed = nutritionConfigSchema.safeParse(stored);
+  if (parsed.success) return parsed.data;
+  // Si no valida (no debería pasar), se combinan los valores por defecto con lo guardado.
+  const merged = nutritionConfigSchema.safeParse({ ...DEFAULT_NUTRITION_CONFIG, ...(stored as object) });
+  return merged.success ? merged.data : DEFAULT_NUTRITION_CONFIG;
+}

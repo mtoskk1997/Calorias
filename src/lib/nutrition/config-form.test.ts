@@ -15,6 +15,16 @@ describe("config-form", () => {
     expect(back.protein.gPerKgLeanDeficit).toBe(2.4);
   });
 
+  it("ignora filas de comidas vacías y valida la suma", () => {
+    const f: Record<string, string> = { ...configToForm(DEFAULT_NUTRITION_CONFIG) };
+    f["meals.3.name"] = "";
+    f["meals.3.pct"] = "";
+    expect(nutritionConfigSchema.safeParse(formToConfig((k) => f[k])).success).toBe(false); // suma 70
+    f["meals.1.pct"] = "60";
+    const ok = nutritionConfigSchema.parse(formToConfig((k) => f[k]));
+    expect(ok.meals).toHaveLength(3);
+  });
+
   it("un campo vacío no pasa la validación", () => {
     const f: Record<string, string> = { ...configToForm(DEFAULT_NUTRITION_CONFIG), "fat.gPerKgBody": "" };
     expect(nutritionConfigSchema.safeParse(formToConfig((k) => f[k])).success).toBe(false);

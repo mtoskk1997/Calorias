@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
-import { GOAL_LABELS, GOALS } from "@/lib/nutrition/config";
+import { GOAL_LABELS, GOALS, MEAL_KIND_LABELS, MEAL_KINDS } from "@/lib/nutrition/config";
+import { MAX_MEALS } from "@/lib/nutrition/config-form";
 import { type ConfigFormState, saveNutritionConfig } from "./actions";
 
 const SEXES = [
@@ -131,6 +132,40 @@ export function ConfigForm({ initial }: { initial: Record<string, string> }) {
             {errorsFor(`activity.${g}`)}
           </fieldset>
         ))}
+      </section>
+
+      <section className="card space-y-4">
+        <div>
+          <h2 className="font-semibold">5. Comidas del día</h2>
+          <p className="hint">
+            Cómo se reparten las calorías y los macros. Los % tienen que sumar 100. Dejá vacías las filas que no uses.
+          </p>
+        </div>
+        <div className="space-y-3">
+          {Array.from({ length: MAX_MEALS }, (_, i) => (
+            <div key={i} className="grid grid-cols-[1fr_auto] gap-3 sm:grid-cols-[2fr_2fr_1fr]">
+              <label className="col-span-2 block text-sm sm:col-span-1">
+                <span className="mb-1 block text-muted">Comida {i + 1}</span>
+                <input name={`meals.${i}.name`} defaultValue={v[`meals.${i}.name`]} className="input" />
+              </label>
+              <label className="block text-sm">
+                <span className="mb-1 block text-muted">Tipo</span>
+                <select name={`meals.${i}.kind`} defaultValue={v[`meals.${i}.kind`]} className="input">
+                  {MEAL_KINDS.map((k) => <option key={k} value={k}>{MEAL_KIND_LABELS[k]}</option>)}
+                </select>
+              </label>
+              {num(`meals.${i}.pct`, "% del día", { suffix: "%" })}
+            </div>
+          ))}
+        </div>
+        {errorsFor("meals")}
+        <div className="grid gap-3 sm:grid-cols-2">
+          {num("addedFatSharePct", "Grasas que se cubren con aceite, palta, frutos secos", { suffix: "%" })}
+          {num("vegetablesMinG", "Verduras mínimas por comida principal", { suffix: "g" })}
+        </div>
+        {errorsFor("addedFatSharePct")}
+        {errorsFor("vegetablesMinG")}
+        <p className="hint">El resto de las grasas de cada comida lo aportan las proteínas y los carbohidratos.</p>
       </section>
 
       <button type="submit" disabled={pending} className="btn">Guardar nueva versión</button>

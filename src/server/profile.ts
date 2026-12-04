@@ -102,6 +102,7 @@ export async function getPlanDetail(userId: string) {
     saved,
     detail,
     weightKg: m.weightKg,
+    config,
     configOutdated: saved.configId !== active.id,
   };
 }

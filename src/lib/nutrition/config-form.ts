@@ -1,5 +1,8 @@
 import { GOALS, type NutritionConfig } from "./config";
 
+/** Filas de comidas en el formulario (las vacías se ignoran). */
+export const MAX_MEALS = 6;
+
 /** Aplana la configuración a pares campo → valor para un formulario HTML. */
 export function configToForm(c: NutritionConfig): Record<string, string> {
   const f: Record<string, string> = {};
@@ -22,6 +25,14 @@ export function configToForm(c: NutritionConfig): Record<string, string> {
   f["protein.gPerKgLeanSurplus"] = String(c.protein.gPerKgLeanSurplus);
   f["fat.gPerKgBody"] = String(c.fat.gPerKgBody);
   f["fat.minPctCalories"] = String(c.fat.minPctCalories);
+  for (let i = 0; i < MAX_MEALS; i++) {
+    const m = c.meals[i];
+    f[`meals.${i}.name`] = m?.name ?? "";
+    f[`meals.${i}.kind`] = m?.kind ?? "main";
+    f[`meals.${i}.pct`] = m ? String(m.pct) : "";
+  }
+  f.addedFatSharePct = String(c.addedFatSharePct);
+  f.vegetablesMinG = String(c.vegetablesMinG);
   return f;
 }
 
@@ -51,6 +62,15 @@ export function formToConfig(get: (key: string) => string | null | undefined): u
       gPerKgLeanSurplus: n("protein.gPerKgLeanSurplus"),
     },
     fat: { gPerKgBody: n("fat.gPerKgBody"), minPctCalories: n("fat.minPctCalories") },
+    meals: Array.from({ length: MAX_MEALS }, (_, i) => i)
+      .filter((i) => (get(`meals.${i}.name`) ?? "").trim() !== "" || (get(`meals.${i}.pct`) ?? "").trim() !== "")
+      .map((i) => ({
+        name: (get(`meals.${i}.name`) ?? "").trim(),
+        kind: get(`meals.${i}.kind`) === "snack" ? "snack" : "main",
+        pct: n(`meals.${i}.pct`),
+      })),
+    addedFatSharePct: n("addedFatSharePct"),
+    vegetablesMinG: n("vegetablesMinG"),
     activity: byGoal((g) => ({
       steps: get(`activity.${g}.stepsEnabled`) === "on" ? pair(`activity.${g}.steps`) : null,
       gymDays: pair(`activity.${g}.gymDays`),
