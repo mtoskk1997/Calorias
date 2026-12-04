@@ -1,0 +1,1 @@
+ALTER TABLE "plan" ADD COLUMN "adjust_kcal" integer DEFAULT 0 NOT NULL;

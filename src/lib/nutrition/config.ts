@@ -100,6 +100,21 @@ export const nutritionConfigSchema = z.object({
   addedFatSharePct: z.number().min(0).max(100).default(50),
   /** Mínimo de verduras por comida principal, en gramos. */
   vegetablesMinG: z.number().int().min(0).max(1000).default(150),
+  /** Evaluación del progreso con el peso real. */
+  progress: z
+    .object({
+      /** Días mínimos con el plan antes de evaluar. */
+      minDays: z.number().int().min(7).max(60),
+      /** Ventana (días) para calcular el ritmo de cambio de peso. */
+      windowDays: z.number().int().min(7).max(60),
+      /** Pesajes mínimos dentro de la ventana. */
+      minWeighIns: z.number().int().min(2).max(30),
+      /** Cuánto se corrige la meta diaria por ajuste (kcal). */
+      stepKcal: z.number().int().min(50).max(400),
+      /** Ajuste acumulado máximo, en más o en menos (kcal). */
+      maxTotalKcal: z.number().int().min(100).max(1000),
+    })
+    .default({ minDays: 14, windowDays: 21, minWeighIns: 4, stepKcal: 150, maxTotalKcal: 500 }),
 });
 
 export type NutritionConfig = z.infer<typeof nutritionConfigSchema>;
@@ -129,6 +144,7 @@ export const DEFAULT_NUTRITION_CONFIG: NutritionConfig = {
   meals: DEFAULT_MEALS,
   addedFatSharePct: 50,
   vegetablesMinG: 150,
+  progress: { minDays: 14, windowDays: 21, minWeighIns: 4, stepKcal: 150, maxTotalKcal: 500 },
 };
 
 /** Completa con valores por defecto una configuración guardada con una versión anterior del esquema. */

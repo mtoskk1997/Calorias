@@ -33,28 +33,32 @@ export async function getLatestPlan(userId: string) {
   return p ?? null;
 }
 
-/** Calcula y guarda un plan nuevo con los datos más recientes y la configuración vigente. */
-export async function createPlan(userId: string, goal?: Goal) {
-  const [p, m, active] = await Promise.all([
+/**
+ * Calcula y guarda un plan nuevo con los datos más recientes y la configuración vigente.
+ * El ajuste por progreso se conserva mientras no cambie el objetivo.
+ */
+export async function createPlan(userId: string, goal?: Goal, opts: { adjustKcal?: number } = {}) {
+  const [p, m, active, prev] = await Promise.all([
     getProfile(userId),
     getLatestMeasurement(userId),
     getActiveConfig(),
+    getLatestPlan(userId),
   ]);
   if (!p || !m) throw new Error("Falta completar el perfil");
 
   const age = ageFromBirthDate(p.birthDate);
-  const r = buildPlan(
-    {
-      sex: p.sex,
-      age,
-      weightKg: m.weightKg,
-      heightCm: p.heightCm,
-      bodyFatPct: m.bodyFatPct ?? undefined,
-      activity: p.activityLevel,
-      goal,
-    },
-    active.config,
-  );
+  const input = {
+    sex: p.sex,
+    age,
+    weightKg: m.weightKg,
+    heightCm: p.heightCm,
+    bodyFatPct: m.bodyFatPct ?? undefined,
+    activity: p.activityLevel,
+    goal,
+  };
+  const finalGoal = buildPlan(input, active.config).goal;
+  const adjustKcal = opts.adjustKcal ?? (prev && prev.goal === finalGoal ? prev.adjustKcal : 0);
+  const r = buildPlan({ ...input, adjustKcal }, active.config);
 
   await db.insert(plan).values({
     userId,
@@ -72,7 +76,24 @@ export async function createPlan(userId: string, goal?: Goal) {
     proteinG: r.proteinG,
     fatG: r.fatG,
     carbsG: r.carbsG,
+    adjustKcal,
   });
+}
+
+/** Fecha en que empezó el objetivo actual: el plan más viejo de la racha con el mismo objetivo. */
+export async function getGoalSince(userId: string): Promise<Date | null> {
+  const plans = await db
+    .select({ goal: plan.goal, createdAt: plan.createdAt })
+    .from(plan)
+    .where(eq(plan.userId, userId))
+    .orderBy(desc(plan.createdAt), desc(plan.id));
+  if (plans.length === 0) return null;
+  let since = plans[0].createdAt;
+  for (const p of plans) {
+    if (p.goal !== plans[0].goal) break;
+    since = p.createdAt;
+  }
+  return since;
 }
 
 /** Plan guardado + detalle recalculado con la misma configuración y los mismos datos. */
@@ -95,6 +116,7 @@ export async function getPlanDetail(userId: string) {
       bodyFatPct: saved.bodyFatEstimated ? undefined : saved.bodyFatPct,
       activity: saved.activityLevel,
       goal: saved.goal,
+      adjustKcal: saved.adjustKcal,
     },
     config,
   );

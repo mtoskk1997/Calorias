@@ -47,10 +47,14 @@
 - Login, perfil con historial de peso, diagnóstico y plan, rol admin y panel de criterios.
 - Tabla de 65 alimentos (USDA) editable en /admin/alimentos y comidas con opciones en el plan.
 - Registro diario de comidas con sugerencias para completar.
+- Progreso: pesajes, gráfico con tendencia y rango esperado, y evaluación. Desde los 14 días con
+  el objetivo y con 4 pesajes en los últimos 21 días se calcula el ritmo (regresión lineal). Si está
+  fuera del rango esperado (±0,1 kg/sem), se sugiere ajustar la meta ±150 kcal (tope ±500). Si
+  registró comidas al menos la mitad de los días y comió >10 % más que la meta, no se baja la meta:
+  se avisa que primero hay que cumplirla. El ajuste se conserva mientras no cambie el objetivo.
 
 ## Próximo (a definir)
 - Entrenamiento: caminatas y rutinas de gimnasio con calorías quemadas (MET).
-- Progreso: registro de peso semanal y ajuste del plan según la evolución real.
 - Opcional: repartir la proteína distinto que las calorías entre comidas.
 
 ## Limitaciones a comunicar al usuario

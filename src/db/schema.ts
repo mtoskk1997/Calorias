@@ -144,6 +144,8 @@ export const plan = pgTable(
     proteinG: integer("protein_g").notNull(),
     fatG: integer("fat_g").notNull(),
     carbsG: integer("carbs_g").notNull(),
+    /** Ajuste acumulado por la evaluación del progreso (kcal). */
+    adjustKcal: integer("adjust_kcal").notNull().default(0),
   },
   (t) => [index("plan_user_idx").on(t.userId, t.createdAt)],
 );

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import Link from "next/link";
 import { getSession, isAdmin as checkAdmin } from "@/server/session";
+import { MainNav } from "./main-nav";
 import { SignOutButton } from "./sign-out-button";
 import "./globals.css";
 
@@ -36,16 +37,14 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             </Link>
             {session && (
               <>
-                <Link href="/hoy" className="hover:underline">Hoy</Link>
-                <Link href="/plan" className="hover:underline">Mi plan</Link>
-                <Link href="/perfil" className="hover:underline">Mis datos</Link>
+                <MainNav />
                 {isAdmin && <Link href="/admin/config" className="hover:underline">Admin</Link>}
                 <SignOutButton />
               </>
             )}
           </nav>
         </header>
-        <main className="mx-auto max-w-3xl px-4 py-8">{children}</main>
+        <main className={`mx-auto max-w-3xl px-4 py-8 ${session ? "pb-24 sm:pb-8" : ""}`}>{children}</main>
       </body>
     </html>
   );

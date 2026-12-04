@@ -1,11 +1,12 @@
 import { z } from "zod";
+import { decimal, normalizeDecimal } from "../decimal";
 import { FOOD_GROUPS } from "./exchanges";
 
 const per100 = (label: string) =>
-  z.coerce.number({ message: `Ingresá ${label}` }).min(0, `${label} no puede ser negativo`).max(100, `${label} no puede superar 100 g`);
+  decimal(`Ingresá ${label}`).pipe(z.number().min(0, `${label} no puede ser negativo`).max(100, `${label} no puede superar 100 g`));
 
 const optionalNumber = z.preprocess(
-  (v) => (v === "" || v == null ? null : v),
+  (v) => normalizeDecimal(v) ?? null,
   z.coerce.number({ message: "Ingresá un número" }).positive("Tiene que ser mayor a 0").max(1000).nullable(),
 );
 
@@ -14,7 +15,7 @@ export const foodInputSchema = z
   .object({
     name: z.string().trim().min(2, "Poné un nombre").max(80),
     group: z.enum(FOOD_GROUPS, { message: "Elegí un grupo" }),
-    kcal: z.coerce.number({ message: "Ingresá las calorías" }).min(0).max(900, "Más de 900 kcal cada 100 g no es posible"),
+    kcal: decimal("Ingresá las calorías").pipe(z.number().min(0).max(900, "Más de 900 kcal cada 100 g no es posible")),
     proteinG: per100("la proteína"),
     carbsG: per100("los carbohidratos"),
     fatG: per100("las grasas"),

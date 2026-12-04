@@ -36,6 +36,8 @@ export interface PlanInput extends BodyData {
   activity: ActivityLevel;
   /** Objetivo elegido por el usuario. Si falta, se usa el recomendado. */
   goal?: Goal;
+  /** Ajuste manual acumulado (kcal) por la evaluación del progreso real. */
+  adjustKcal?: number;
 }
 
 export interface PlanResult {
@@ -70,7 +72,7 @@ export function buildPlan(input: PlanInput, config: NutritionConfig): PlanResult
   const recommendedGoal = recommendGoal(input.sex, bodyFatPct, config);
   const goal = input.goal ?? recommendedGoal;
 
-  const raw = maintenance * (1 + config.calorieAdjustmentPct[goal] / 100);
+  const raw = maintenance * (1 + config.calorieAdjustmentPct[goal] / 100) + (input.adjustKcal ?? 0);
   const floor = Math.max(basal, config.minCalories[input.sex]);
   const hitCalorieFloor = raw < floor;
   const targetKcal = round10(Math.max(raw, floor));

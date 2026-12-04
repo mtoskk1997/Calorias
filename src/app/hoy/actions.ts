@@ -6,6 +6,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { mealLog } from "@/db/schema";
 import { addDays, APP_TIMEZONE, isIsoDay, todayIn } from "@/lib/date";
+import { decimal } from "@/lib/decimal";
 import { macrosFor } from "@/lib/nutrition/exchanges";
 import { getFood } from "@/server/foods";
 import { requireUser } from "@/server/session";
@@ -14,10 +15,9 @@ const addSchema = z.object({
   day: z.string().refine(isIsoDay),
   meal: z.string().trim().min(1).max(30),
   foodId: z.coerce.number().int().positive({ message: "Elegí un alimento" }),
-  amount: z.coerce
-    .number({ message: "Ingresá la cantidad" })
-    .positive("Ingresá una cantidad mayor a 0")
-    .max(5000, "Revisá la cantidad"),
+  amount: decimal("Ingresá la cantidad").pipe(
+    z.number().positive("Ingresá una cantidad mayor a 0").max(5000, "Revisá la cantidad"),
+  ),
   unit: z.enum(["g", "unit"]).default("g"),
 });
 

@@ -26,8 +26,9 @@ intercambiables, registra comidas y entrenamientos, y muestra el balance real.
 - `src/lib/training/` — calorías por ejercicio (MET), rutinas
 - `src/db/` — esquema Drizzle y cliente (solo servidor, una instancia por proceso)
 - `src/server/` — acceso a datos y guardas de sesión (`requireUser`, `requireAdmin`)
+- `src/lib/progress.ts` — tendencia de peso y evaluación del progreso (lógica pura)
 - `src/app/` — pantallas: `/ingresar`, `/perfil`, `/hoy` (registro del día), `/plan`,
-  `/admin/config`, `/admin/alimentos`
+  `/progreso`, `/admin/config`, `/admin/alimentos`
 - `src/lib/auth.ts` / `auth-client.ts` — Better Auth servidor / cliente
 - `docs/` — plan del producto y decisiones
 
@@ -44,6 +45,7 @@ intercambiables, registra comidas y entrenamientos, y muestra el balance real.
 - "Hoy" se calcula en la zona horaria `APP_TIMEZONE` (por defecto America/Argentina/Buenos_Aires).
 - Campos nuevos en la configuración llevan `.default()` en el esquema: las versiones ya
   guardadas se leen con `normalizeConfig`.
+- Los formularios aceptan coma decimal: usar `decimal()` / `normalizeDecimal` de `src/lib/decimal.ts`.
 - Solo SQL compatible con PostgreSQL estándar, para que el pase a Supabase sea cambiar `DATABASE_URL`.
 - Textos de la interfaz en español rioplatense.
 - Nunca commitear `.env.local` ni claves.
