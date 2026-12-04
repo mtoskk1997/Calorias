@@ -16,6 +16,7 @@ const toFood = (r: FoodRow): Food => ({
   fatG: r.fatG,
   unitName: r.unitName,
   unitG: r.unitG,
+  maxPortionG: r.maxPortionG,
   forMain: r.forMain,
   forSnack: r.forSnack,
 });

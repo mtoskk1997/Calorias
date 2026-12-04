@@ -26,7 +26,8 @@ intercambiables, registra comidas y entrenamientos, y muestra el balance real.
 - `src/lib/training/` — calorías por ejercicio (MET), rutinas
 - `src/db/` — esquema Drizzle y cliente (solo servidor, una instancia por proceso)
 - `src/server/` — acceso a datos y guardas de sesión (`requireUser`, `requireAdmin`)
-- `src/app/` — pantallas: `/ingresar`, `/perfil`, `/plan`, `/admin/config`, `/admin/alimentos`
+- `src/app/` — pantallas: `/ingresar`, `/perfil`, `/hoy` (registro del día), `/plan`,
+  `/admin/config`, `/admin/alimentos`
 - `src/lib/auth.ts` / `auth-client.ts` — Better Auth servidor / cliente
 - `docs/` — plan del producto y decisiones
 
@@ -38,7 +39,9 @@ intercambiables, registra comidas y entrenamientos, y muestra el balance real.
 - Los criterios de cálculo viven en `nutrition_config` (versionada: se inserta, nunca se edita).
   Los valores por defecto están en `src/lib/nutrition/config.ts`. Cada plan guarda su `config_id`.
 - Alimentos en la tabla `food` (valores cada 100 g); no se borran, se desactivan. La carga
-  inicial está en la migración `drizzle/0003_carga_alimentos.sql`.
+  inicial está en `drizzle/0003_carga_alimentos.sql` y los topes de porción en `0005`.
+- `meal_log` guarda los valores calculados al registrar: editar un alimento no cambia el historial.
+- "Hoy" se calcula en la zona horaria `APP_TIMEZONE` (por defecto America/Argentina/Buenos_Aires).
 - Campos nuevos en la configuración llevan `.default()` en el esquema: las versiones ya
   guardadas se leen con `normalizeConfig`.
 - Solo SQL compatible con PostgreSQL estándar, para que el pase a Supabase sea cambiar `DATABASE_URL`.

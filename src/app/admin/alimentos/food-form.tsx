@@ -55,6 +55,8 @@ export function FoodForm({ initial }: { initial: Record<string, string> }) {
         </div>
       </fieldset>
 
+      {field("maxPortionG", "Porción máxima por comida (g, opcional)", "Lo máximo razonable en una comida (3 huevos = 150 g). Si no alcanza para la meta, la app sugiere completar con otro alimento.", { inputMode: "decimal" })}
+
       <fieldset className="space-y-2">
         <legend className="label">Se ofrece en</legend>
         {check("forMain", "Almuerzo y cena")}

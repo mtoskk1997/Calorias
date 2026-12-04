@@ -39,6 +39,7 @@ export default async function AdminFoodsPage() {
                       <p className="text-sm text-muted tabular-nums">
                         {fmt(f.kcal)} kcal · P {fmt(f.proteinG)} · C {fmt(f.carbsG)} · G {fmt(f.fatG)}
                         {f.unitName && ` · 1 ${f.unitName} = ${fmt(f.unitG ?? 0)} g`}
+                        {f.maxPortionG != null && ` · máx. ${fmt(f.maxPortionG)} g`}
                         {mismatch > 25 && (
                           <span className="ml-2 text-warning-fg" title="Las kcal no coinciden con los macros">
                             ⚠ revisar kcal ({mismatch} % de diferencia)

@@ -23,6 +23,8 @@ export interface Food {
   /** Unidad práctica opcional (p. ej. "huevo" de 50 g). */
   unitName: string | null;
   unitG: number | null;
+  /** Porción máxima razonable por comida (g). null = sin tope. */
+  maxPortionG: number | null;
   forMain: boolean;
   forSnack: boolean;
 }
@@ -39,14 +41,18 @@ export interface Portion extends Macros {
   grams: number;
   /** Cantidad en unidades, si el alimento tiene unidad. */
   units: number | null;
+  /** true si el tope del alimento no alcanza para cubrir toda la meta: hay que completar con otro. */
+  partial: boolean;
+  /** Gramos del macro buscado que cubre esta porción. */
+  coversG: number;
 }
 
 /** Densidad mínima (g del macro cada 100 g) para que un alimento sirva como fuente de ese macro. */
 const MIN_DENSITY = 5;
-/** Una opción no puede llevarse más que esta parte de las kcal de la comida (si no, desarma el resto). */
-const MAX_SHARE_OF_MEAL: Record<MealGroupOptions["group"], number> = { protein: 0.6, carb: 0.6, fat: 0.4 };
-/** Más unidades que esto no es práctico (12 claras, 7 huevos): mejor combinar opciones. */
-const MAX_UNITS = 6;
+/** Debajo de esta fracción de la meta, la porción se considera parcial. */
+const FULL_COVERAGE = 0.9;
+
+export type MacroKey = "proteinG" | "carbsG" | "fatG";
 
 export function macrosFor(food: Food, grams: number): Macros {
   const f = grams / 100;
@@ -58,21 +64,58 @@ export function macrosFor(food: Food, grams: number): Macros {
   };
 }
 
-/** Redondea a una cantidad práctica: unidades enteras (o medias si la unidad es chica, como una cucharada) o gramos de a 5 / 10. */
+/**
+ * Redondea a una cantidad práctica: unidades enteras (o medias si la unidad es chica, como una
+ * cucharada) o gramos de a 5 / 10. Nunca supera el tope del alimento.
+ */
 export function practicalAmount(food: Food, rawGrams: number): { grams: number; units: number | null } {
+  const max = food.maxPortionG ?? Number.POSITIVE_INFINITY;
+  const capped = Math.min(rawGrams, max);
+  const atCap = rawGrams >= max;
   if (food.unitG && food.unitName) {
     const step = food.unitG <= 20 ? 0.5 : 1;
-    const units = Math.max(step, Math.round(rawGrams / food.unitG / step) * step);
+    const steps = capped / food.unitG / step;
+    // En el tope se redondea para abajo, así no se pasa.
+    const units = Math.max(step, (atCap ? Math.floor(steps + 1e-9) : Math.round(steps)) * step);
     return { grams: Math.round(units * food.unitG), units };
   }
-  const step = rawGrams >= 100 ? 10 : 5;
-  return { grams: Math.max(5, Math.round(rawGrams / step) * step), units: null };
+  const step = capped >= 100 ? 10 : 5;
+  const n = capped / step;
+  return { grams: Math.max(5, (atCap ? Math.floor(n + 1e-9) : Math.round(n)) * step), units: null };
 }
 
+/** Porción que busca cubrir `targetG` del macro indicado, respetando el tope del alimento. */
+export function portionToCover(food: Food, macro: MacroKey, targetG: number): Portion {
+  const { grams, units } = practicalAmount(food, (targetG / food[macro]) * 100);
+  const m = macrosFor(food, grams);
+  const coversG = m[macro];
+  return { food, grams, units, ...m, coversG, partial: coversG < targetG * FULL_COVERAGE };
+}
+
+/** Porción de una cantidad fija (sin meta). */
 export function portionFor(food: Food, rawGrams: number): Portion {
   const { grams, units } = practicalAmount(food, rawGrams);
-  return { food, grams, units, ...macrosFor(food, grams) };
+  return { food, grams, units, ...macrosFor(food, grams), coversG: 0, partial: false };
 }
+
+/**
+ * Opciones para cubrir `targetG` de un macro con un alimento de los grupos dados.
+ * Primero las que lo cubren completo (de menos a más kcal), después las parciales (de más a menos cobertura).
+ */
+export function groupOptions(foods: Food[], groups: FoodGroup[], macro: MacroKey, targetG: number): Portion[] {
+  if (targetG <= 0) return [];
+  return foods
+    .filter((f) => groups.includes(f.group) && f[macro] >= MIN_DENSITY)
+    .map((f) => portionToCover(f, macro, targetG))
+    .sort((a, b) =>
+      a.partial !== b.partial ? (a.partial ? 1 : -1) : a.partial ? b.coversG - a.coversG : a.kcal - b.kcal,
+    );
+}
+
+export const suitsMeal = (food: Food, kind: MealKind) => (kind === "main" ? food.forMain : food.forSnack);
+
+/** Grupos de donde salen los carbohidratos: en desayuno y merienda también la fruta. */
+export const carbGroupsFor = (kind: MealKind): FoodGroup[] => (kind === "snack" ? ["carb", "fruit"] : ["carb"]);
 
 export interface MealGroupOptions {
   group: "protein" | "carb" | "fat";
@@ -89,8 +132,6 @@ export interface MealPlan {
   vegetablesMinG: number;
 }
 
-const suits = (food: Food, kind: MealKind) => (kind === "main" ? food.forMain : food.forSnack);
-
 /**
  * Reparte los macros del día en comidas y, para cada una, calcula cuánto de cada alimento
  * cubre la meta de su grupo. Es un sistema de intercambios: se elige una opción por grupo.
@@ -104,30 +145,16 @@ export function buildMealPlans(daily: Macros, foods: Food[], config: NutritionCo
       carbsG: Math.round(daily.carbsG * share),
       fatG: Math.round(daily.fatG * share),
     };
-    const available = foods.filter((f) => suits(f, meal.kind));
-
-    const options = (
-      group: MealGroupOptions["group"],
-      groups: FoodGroup[],
-      macro: "proteinG" | "carbsG" | "fatG",
-      targetG: number,
-    ) =>
-      available
-        .filter((f) => groups.includes(f.group) && f[macro] >= MIN_DENSITY)
-        .map((f) => portionFor(f, (targetG / f[macro]) * 100))
-        .filter((p) => p.kcal <= target.kcal * MAX_SHARE_OF_MEAL[group] && (p.units ?? 0) <= MAX_UNITS)
-        .sort((a, b) => a.kcal - b.kcal);
-
+    const available = foods.filter((f) => suitsMeal(f, meal.kind));
     const fatTarget = Math.round((target.fatG * config.addedFatSharePct) / 100);
-    const carbGroups: FoodGroup[] = meal.kind === "snack" ? ["carb", "fruit"] : ["carb"];
 
     return {
       meal,
       target,
       groups: [
-        { group: "protein", targetG: target.proteinG, options: options("protein", ["protein"], "proteinG", target.proteinG) },
-        { group: "carb", targetG: target.carbsG, options: options("carb", carbGroups, "carbsG", target.carbsG) },
-        { group: "fat", targetG: fatTarget, options: options("fat", ["fat"], "fatG", fatTarget) },
+        { group: "protein", targetG: target.proteinG, options: groupOptions(available, ["protein"], "proteinG", target.proteinG) },
+        { group: "carb", targetG: target.carbsG, options: groupOptions(available, carbGroupsFor(meal.kind), "carbsG", target.carbsG) },
+        { group: "fat", targetG: fatTarget, options: groupOptions(available, ["fat"], "fatG", fatTarget) },
       ],
       vegetablesMinG: meal.kind === "main" ? config.vegetablesMinG : 0,
     };
@@ -149,4 +176,31 @@ function pluralize(word: string): string {
   const [first, ...rest] = word.split(" ");
   const plural = /[aeiou]$/i.test(first) ? `${first}s` : `${first}es`;
   return [plural, ...rest].join(" ");
+}
+
+/** Primeras `n` opciones priorizando variedad de grupo (p. ej. pan y fruta, no solo fruta). */
+export function diverseOptions(options: Portion[], n: number): Portion[] {
+  const picked: Portion[] = [];
+  const seen = new Set<FoodGroup>();
+  for (const o of options) {
+    if (picked.length < n && !seen.has(o.food.group)) {
+      picked.push(o);
+      seen.add(o.food.group);
+    }
+  }
+  for (const o of options) if (picked.length < n && !picked.includes(o)) picked.push(o);
+  // Mantiene el orden original (completas primero, por kcal).
+  return options.filter((o) => picked.includes(o));
+}
+
+/** "2 huevos (100 g)" si los gramos equivalen a unidades enteras o medias; si no, "135 g". */
+export function formatGrams(food: Pick<Food, "unitName" | "unitG">, grams: number): string {
+  if (food.unitName && food.unitG) {
+    const units = grams / food.unitG;
+    const half = Math.round(units * 2) / 2;
+    if (half > 0 && Math.abs(units - half) < 0.02) {
+      return formatPortion({ food: food as Food, grams: Math.round(grams), units: half } as Portion);
+    }
+  }
+  return `${Math.round(grams).toLocaleString("es-AR")} g`;
 }

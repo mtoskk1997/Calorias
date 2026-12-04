@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { NutritionConfig } from "@/lib/nutrition/config";
 import {
   buildMealPlans,
@@ -26,9 +27,9 @@ export function Meals({ daily, foods, config }: { daily: Macros; foods: Food[]; 
       <div>
         <h2 className="text-xl font-semibold">Tus comidas</h2>
         <p className="text-muted">
-          En cada comida elegí una opción de cada grupo. Las cantidades ya están calculadas para tu meta.
-          También podés combinar dos opciones del mismo grupo, la mitad de cada una. Pesá los alimentos en el
-          estado que dice (crudo o cocido): cambia mucho.
+          Guía de referencia: en cada comida, una opción de cada grupo cubre tu meta. Para armar tu plato
+          con lo que tenés y ver cuánto te falta, usá <Link href="/hoy" className="underline">Hoy</Link>. Pesá los
+          alimentos en el estado que dice (crudo o cocido): cambia mucho.
         </p>
       </div>
 
@@ -53,11 +54,12 @@ export function Meals({ daily, foods, config }: { daily: Macros; foods: Food[]; 
                   </span>
                 </h3>
                 {g.options.length === 0 ? (
-                  <p className="hint">
-                    Ningún alimento solo alcanza esta cantidad sin pasarse de calorías: combiná dos de la lista de otra comida.
-                  </p>
+                  <p className="hint">No hay alimentos cargados para este grupo en esta comida.</p>
                 ) : (
                   <OptionList options={g.options} />
+                )}
+                {g.options.some((o) => o.partial) && (
+                  <p className="hint">Las que dicen &ldquo;cubre&rdquo; no alcanzan solas: completá con otra opción.</p>
                 )}
                 {g.group === "fat" && (
                   <p className="hint">
@@ -91,7 +93,10 @@ function OptionList({ options }: { options: MealGroupOptions["options"] }) {
       </span>
       <span className="shrink-0 text-right tabular-nums">
         <span className="block font-medium">{formatPortion(o)}</span>
-        <span className="block text-sm text-muted">{fmt(o.kcal)} kcal</span>
+        <span className="block text-sm text-muted">
+          {o.partial ? `cubre ${o.coversG} g · ` : ""}
+          {fmt(o.kcal)} kcal
+        </span>
       </span>
     </li>
   );

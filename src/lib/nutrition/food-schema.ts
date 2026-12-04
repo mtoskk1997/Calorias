@@ -20,6 +20,7 @@ export const foodInputSchema = z
     fatG: per100("las grasas"),
     unitName: z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? null : v), z.string().trim().max(30).nullable()),
     unitG: optionalNumber,
+    maxPortionG: optionalNumber,
     forMain: z.boolean(),
     forSnack: z.boolean(),
     active: z.boolean(),

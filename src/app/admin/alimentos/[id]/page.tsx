@@ -23,6 +23,7 @@ export default async function EditFoodPage({ params }: { params: Promise<{ id: s
           fatG: s(f.fatG),
           unitName: f.unitName ?? "",
           unitG: s(f.unitG),
+          maxPortionG: s(f.maxPortionG),
           forMain: on(f.forMain),
           forSnack: on(f.forSnack),
           active: on(f.active),

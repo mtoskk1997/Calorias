@@ -36,15 +36,22 @@
 - Comidas: desayuno 25 %, almuerzo 30 %, merienda 15 %, cena 30 % (editable). En cada comida,
   opciones intercambiables por grupo con la cantidad que cubre la meta de ese macro. Las grasas
   agregadas cubren el 50 % de las grasas de la comida (el resto viene de los otros alimentos).
-  Se ocultan opciones que se llevarían más del 60 % de las kcal de la comida (40 % en grasas) o
-  más de 6 unidades. Verduras: mínimo 150 g libres en comidas principales.
+  Cada alimento tiene una porción máxima razonable (editable): si no alcanza para la meta, se
+  muestra igual con lo que cubre y se sugiere completar con otro. Verduras: mínimo 150 g libres en
+  comidas principales.
+- Armado del plato (/hoy): el usuario carga lo que come; la app muestra lo consumido contra la meta
+  del día y de cada comida, y sugiere con qué completar lo que falta (las grasas se sugieren según lo
+  que realmente falta, porque cuentan las de lo ya elegido).
 
 ## Hecho
 - Login, perfil con historial de peso, diagnóstico y plan, rol admin y panel de criterios.
 - Tabla de 65 alimentos (USDA) editable en /admin/alimentos y comidas con opciones en el plan.
+- Registro diario de comidas con sugerencias para completar.
 
-## Próximo
-- Registro de comidas: armar el plato (alimentos y gramos) y ver lo consumido contra la meta.
+## Próximo (a definir)
+- Entrenamiento: caminatas y rutinas de gimnasio con calorías quemadas (MET).
+- Progreso: registro de peso semanal y ajuste del plan según la evolución real.
+- Opcional: repartir la proteína distinto que las calorías entre comidas.
 
 ## Limitaciones a comunicar al usuario
 - Las calorías quemadas son estimaciones (±15–25 %); el plan se recalibra con el peso real.

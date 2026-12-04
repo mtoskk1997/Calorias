@@ -36,6 +36,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             </Link>
             {session && (
               <>
+                <Link href="/hoy" className="hover:underline">Hoy</Link>
                 <Link href="/plan" className="hover:underline">Mi plan</Link>
                 <Link href="/perfil" className="hover:underline">Mis datos</Link>
                 {isAdmin && <Link href="/admin/config" className="hover:underline">Admin</Link>}

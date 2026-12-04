@@ -1,10 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_NUTRITION_CONFIG as cfg, nutritionConfigSchema, normalizeConfig } from "./config";
-import { buildMealPlans, type Food, formatPortion, portionFor, practicalAmount } from "./exchanges";
+import {
+  buildMealPlans,
+  diverseOptions,
+  type Food,
+  formatGrams,
+  formatPortion,
+  portionFor,
+  practicalAmount,
+} from "./exchanges";
 
-const base = { unitName: null, unitG: null, forMain: true, forSnack: true };
+const base = { unitName: null, unitG: null, maxPortionG: null, forMain: true, forSnack: true };
 const pollo: Food = { ...base, id: 1, name: "Pechuga de pollo, cocida", group: "protein", kcal: 165, proteinG: 31, carbsG: 0, fatG: 3.6, forSnack: false };
-const huevo: Food = { ...base, id: 2, name: "Huevo", group: "protein", kcal: 143, proteinG: 12.6, carbsG: 0.7, fatG: 9.5, unitName: "huevo", unitG: 50 };
+const huevo: Food = { ...base, id: 2, name: "Huevo", group: "protein", kcal: 143, proteinG: 12.6, carbsG: 0.7, fatG: 9.5, unitName: "huevo", unitG: 50, maxPortionG: 150 };
 const arroz: Food = { ...base, id: 3, name: "Arroz, cocido", group: "carb", kcal: 130, proteinG: 2.7, carbsG: 28.2, fatG: 0.3, forSnack: false };
 const banana: Food = { ...base, id: 4, name: "Banana", group: "fruit", kcal: 89, proteinG: 1.1, carbsG: 22.8, fatG: 0.3, unitName: "banana", unitG: 120 };
 const aceite: Food = { ...base, id: 5, name: "Aceite de oliva", group: "fat", kcal: 884, proteinG: 0, carbsG: 0, fatG: 100, unitName: "cucharada", unitG: 14 };
@@ -20,6 +28,10 @@ describe("practicalAmount", () => {
   it("unidades enteras para unidades grandes", () => {
     expect(practicalAmount(huevo, 170)).toEqual({ grams: 150, units: 3 });
     expect(practicalAmount(huevo, 10)).toEqual({ grams: 50, units: 1 });
+  });
+  it("en el tope redondea para abajo", () => {
+    expect(practicalAmount({ ...pollo, maxPortionG: 250 }, 400).grams).toBe(250);
+    expect(practicalAmount(huevo, 400)).toEqual({ grams: 150, units: 3 });
   });
   it("medias unidades para cucharadas", () => {
     expect(practicalAmount(aceite, 8)).toEqual({ grams: 7, units: 0.5 });
@@ -53,16 +65,15 @@ describe("buildMealPlans", () => {
     expect(plans[1].groups.find((g) => g.group === "carb")!.options.map((o) => o.food.id)).not.toContain(banana.id);
   });
 
-  it("descarta opciones que se comen la comida o piden demasiadas unidades, y ordena por kcal", () => {
-    // Desayuno: 500 kcal, 40 g de proteína → 6,5 huevos (≈ 450 kcal) no entra.
+  it("respeta el tope del alimento y lo marca como parcial en vez de ocultarlo", () => {
+    // Desayuno: 40 g de proteína → harían falta 6,5 huevos; el tope es 3.
     const prot = plans[0].groups.find((g) => g.group === "protein")!;
-    expect(prot.options.map((o) => o.food.id)).not.toContain(huevo.id);
-    const kcals = plans[1].groups.flatMap((g) => g.options.map((o) => o.kcal));
-    expect(kcals.length).toBeGreaterThan(0);
-    for (const g of plans[1].groups) {
-      const k = g.options.map((o) => o.kcal);
-      expect(k).toEqual([...k].sort((a, b) => a - b));
-    }
+    const h = prot.options.find((o) => o.food.id === huevo.id)!;
+    expect(h).toMatchObject({ units: 3, grams: 150, partial: true });
+    expect(h.coversG).toBe(19);
+    // Las completas van primero, ordenadas por kcal.
+    const full = prot.options.filter((o) => !o.partial);
+    expect(prot.options.slice(0, full.length)).toEqual(full);
   });
 
   it("el grupo grasas cubre solo la parte configurada", () => {
@@ -98,5 +109,17 @@ describe("config de comidas", () => {
   it("los % de las comidas tienen que sumar 100", () => {
     const bad = { ...cfg, meals: cfg.meals.map((m) => ({ ...m, pct: 20 })) };
     expect(nutritionConfigSchema.safeParse(bad).success).toBe(false);
+  });
+});
+
+describe("diverseOptions y formatGrams", () => {
+  it("prioriza variedad de grupos manteniendo el orden", () => {
+    const opts = [portionFor(banana, 120), portionFor({ ...banana, id: 9 }, 120), portionFor(arroz, 100)];
+    expect(diverseOptions(opts, 2).map((o) => o.food.id)).toEqual([banana.id, arroz.id]);
+  });
+  it("muestra unidades cuando corresponde", () => {
+    expect(formatGrams(huevo, 100)).toBe("2 huevos (100 g)");
+    expect(formatGrams(huevo, 80)).toBe("80 g");
+    expect(formatGrams(pollo, 150)).toBe("150 g");
   });
 });

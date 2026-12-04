@@ -6,5 +6,5 @@ export default async function Home() {
   const session = await getSession();
   if (!session) redirect("/ingresar");
   const profile = await getProfile(session.user.id);
-  redirect(profile ? "/plan" : "/perfil");
+  redirect(profile ? "/hoy" : "/perfil");
 }

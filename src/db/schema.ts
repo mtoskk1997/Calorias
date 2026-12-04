@@ -163,6 +163,8 @@ export const food = pgTable(
     fatG: doublePrecision("fat_g").notNull(),
     unitName: text("unit_name"),
     unitG: doublePrecision("unit_g"),
+    /** Porción máxima razonable en una comida (g). null = sin tope. */
+    maxPortionG: doublePrecision("max_portion_g"),
     forMain: boolean("for_main").notNull().default(true),
     forSnack: boolean("for_snack").notNull().default(true),
     active: boolean("active").notNull().default(true),
@@ -171,4 +173,28 @@ export const food = pgTable(
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
   (t) => [index("food_group_idx").on(t.group, t.sortOrder)],
+);
+
+/** Lo que el usuario comió. Guarda los valores calculados para que editar un alimento no cambie el historial. */
+export const mealLog = pgTable(
+  "meal_log",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    day: date("day", { mode: "string" }).notNull(),
+    meal: text("meal").notNull(),
+    foodId: integer("food_id")
+      .notNull()
+      .references(() => food.id),
+    foodName: text("food_name").notNull(),
+    grams: doublePrecision("grams").notNull(),
+    kcal: doublePrecision("kcal").notNull(),
+    proteinG: doublePrecision("protein_g").notNull(),
+    carbsG: doublePrecision("carbs_g").notNull(),
+    fatG: doublePrecision("fat_g").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("meal_log_user_day_idx").on(t.userId, t.day)],
 );
