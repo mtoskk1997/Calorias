@@ -52,9 +52,17 @@
   fuera del rango esperado (±0,1 kg/sem), se sugiere ajustar la meta ±150 kcal (tope ±500). Si
   registró comidas al menos la mitad de los días y comió >10 % más que la meta, no se baja la meta:
   se avisa que primero hay que cumplirla. El ajuste se conserva mientras no cambie el objetivo.
+- Actividad (/hoy): pasos del día, caminata/trote (con distancia opcional para calcular la
+  velocidad), bici, gimnasio, funcional, deporte y natación. kcal netas = (MET − 1) × kg × horas
+  (se descuenta el reposo, que ya está en el basal). Pasos → minutos con largo de paso 0,415 ×
+  altura a 4,8 km/h. Las kcal quemadas **no se suman** a lo que se puede comer: el gasto diario del
+  plan ya incluye la actividad prevista; se muestran para ver si se cumple (pasos contra la meta,
+  días de entrenamiento de la semana contra la meta). Si el día se pasa de la meta, se sugieren
+  minutos de caminata rápida para compensar (hasta 90 min; más que eso no se aconseja).
 
 ## Próximo (a definir)
-- Entrenamiento: caminatas y rutinas de gimnasio con calorías quemadas (MET).
+- Rutinas de gimnasio (ejercicios, series y progresión).
+- Etapa 2: foto del plato.
 - Opcional: repartir la proteína distinto que las calorías entre comidas.
 
 ## Limitaciones a comunicar al usuario

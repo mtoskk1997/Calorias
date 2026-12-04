@@ -200,3 +200,24 @@ export const mealLog = pgTable(
   },
   (t) => [index("meal_log_user_day_idx").on(t.userId, t.day)],
 );
+
+/** Actividad física registrada. Guarda MET y kcal calculadas al registrar. */
+export const activityLog = pgTable(
+  "activity_log",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    day: date("day", { mode: "string" }).notNull(),
+    type: text("type").notNull(),
+    intensity: text("intensity"),
+    minutes: doublePrecision("minutes").notNull(),
+    distanceKm: doublePrecision("distance_km"),
+    steps: integer("steps"),
+    met: doublePrecision("met").notNull(),
+    kcal: doublePrecision("kcal").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("activity_log_user_day_idx").on(t.userId, t.day)],
+);

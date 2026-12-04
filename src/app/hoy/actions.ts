@@ -4,11 +4,13 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
-import { mealLog } from "@/db/schema";
+import { activityLog, mealLog } from "@/db/schema";
 import { addDays, APP_TIMEZONE, isIsoDay, todayIn } from "@/lib/date";
-import { decimal } from "@/lib/decimal";
+import { decimal, normalizeDecimal } from "@/lib/decimal";
 import { macrosFor } from "@/lib/nutrition/exchanges";
+import { ACTIVITY_TYPES, computeActivity, INTENSITIES } from "@/lib/training/activities";
 import { getFood } from "@/server/foods";
+import { getLatestMeasurement, getProfile } from "@/server/profile";
 import { requireUser } from "@/server/session";
 
 const addSchema = z.object({
@@ -64,5 +66,59 @@ export async function deleteMealItem(formData: FormData) {
   const id = z.coerce.number().int().positive().parse(formData.get("id"));
   // Filtra por usuario: nadie borra registros ajenos.
   await db.delete(mealLog).where(and(eq(mealLog.id, id), eq(mealLog.userId, user.id)));
+  revalidatePath("/hoy");
+}
+
+const activitySchema = z
+  .object({
+    day: z.string().refine(isIsoDay),
+    type: z.enum(ACTIVITY_TYPES, { message: "Elegí una actividad" }),
+    intensity: z.enum(INTENSITIES).optional(),
+    minutes: z.preprocess(normalizeDecimal, z.coerce.number().positive("Ingresá los minutos").max(600, "Revisá los minutos").optional()),
+    distanceKm: z.preprocess(normalizeDecimal, z.coerce.number().positive().max(200, "Revisá la distancia").optional()),
+    steps: z.preprocess(normalizeDecimal, z.coerce.number().int("Ingresá los pasos sin decimales").positive().max(100_000, "Revisá los pasos").optional()),
+  })
+  .refine((a) => (a.type === "steps" ? a.steps != null : a.minutes != null), {
+    message: "Completá la cantidad",
+  });
+
+export type AddActivityState = { error?: string; ok?: number };
+
+export async function addActivity(_prev: AddActivityState, formData: FormData): Promise<AddActivityState> {
+  const user = await requireUser();
+  const parsed = activitySchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Revisá los datos" };
+  const a = parsed.data;
+  if (a.day > addDays(todayIn(APP_TIMEZONE), 1)) return { error: "No se puede registrar un día futuro" };
+
+  const [profileRow, measurement] = await Promise.all([getProfile(user.id), getLatestMeasurement(user.id)]);
+  if (!profileRow || !measurement) return { error: "Completá tus datos primero" };
+  const r = computeActivity(a, measurement.weightKg, profileRow.heightCm);
+
+  // Los pasos son el total del día: un nuevo registro reemplaza al anterior.
+  if (a.type === "steps") {
+    await db
+      .delete(activityLog)
+      .where(and(eq(activityLog.userId, user.id), eq(activityLog.day, a.day), eq(activityLog.type, "steps")));
+  }
+  await db.insert(activityLog).values({
+    userId: user.id,
+    day: a.day,
+    type: a.type,
+    intensity: a.type === "steps" || a.distanceKm ? null : (a.intensity ?? "moderate"),
+    minutes: r.minutes,
+    distanceKm: a.distanceKm ?? null,
+    steps: a.type === "steps" ? (a.steps ?? null) : null,
+    met: r.met,
+    kcal: r.kcal,
+  });
+  revalidatePath("/hoy");
+  return { ok: Date.now() };
+}
+
+export async function deleteActivity(formData: FormData) {
+  const user = await requireUser();
+  const id = z.coerce.number().int().positive().parse(formData.get("id"));
+  await db.delete(activityLog).where(and(eq(activityLog.id, id), eq(activityLog.userId, user.id)));
   revalidatePath("/hoy");
 }

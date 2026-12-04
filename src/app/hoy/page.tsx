@@ -5,13 +5,18 @@ import { diverseOptions, FOOD_GROUP_LABELS, formatGrams, formatPortion, type Mac
 import { dayStatus, remainingMacros, suggestCompletions, sumMacros } from "@/lib/nutrition/plate";
 import { listActiveFoods } from "@/server/foods";
 import { listDay } from "@/server/meal-log";
-import { getPlanDetail } from "@/server/profile";
+import { ACTIVITIES, ACTIVITY_LABELS, type ActivityType, isGymSession, stepsKcal, walkMinutesToBurn, weekStart } from "@/lib/training/activities";
+import { listActivities } from "@/server/activity";
+import { getPlanDetail, getProfile } from "@/server/profile";
 import { requireUser } from "@/server/session";
-import { addSuggestion, deleteMealItem } from "./actions";
+import { addSuggestion, deleteActivity, deleteMealItem } from "./actions";
+import { AddActivityForm } from "./add-activity-form";
 import { AddFoodForm } from "./add-food-form";
 
 const fmt = (n: number) => Math.round(n).toLocaleString("es-AR");
 const SUGGESTIONS_PER_GROUP = 3;
+/** Más que esto de caminata extra no es un consejo razonable. */
+const MAX_COMPENSATE_MIN = 90;
 const GROUP_NAME = { protein: "proteína", carb: "carbohidratos", fat: "grasas" } as const;
 
 export default async function HoyPage({ searchParams }: { searchParams: Promise<{ fecha?: string }> }) {
@@ -20,8 +25,15 @@ export default async function HoyPage({ searchParams }: { searchParams: Promise<
   const { fecha } = await searchParams;
   const day = isIsoDay(fecha) && fecha <= today ? fecha : today;
 
-  const [plan, foods, items] = await Promise.all([getPlanDetail(user.id), listActiveFoods(), listDay(user.id, day)]);
-  if (!plan) redirect("/perfil");
+  const monday = weekStart(day);
+  const [plan, foods, items, profileRow, weekActivities] = await Promise.all([
+    getPlanDetail(user.id),
+    listActiveFoods(),
+    listDay(user.id, day),
+    getProfile(user.id),
+    listActivities(user.id, monday, addDays(monday, 6)),
+  ]);
+  if (!plan || !profileRow) redirect("/perfil");
   const { detail: p, config } = plan;
 
   const dailyTarget: Macros = { kcal: p.targetKcal, proteinG: p.proteinG, carbsG: p.carbsG, fatG: p.fatG };
@@ -29,6 +41,16 @@ export default async function HoyPage({ searchParams }: { searchParams: Promise<
   const left = remainingMacros(dailyTarget, consumed);
   const status = dayStatus(dailyTarget.kcal, consumed.kcal);
   const foodOptions = foods.map(({ id, name, group, unitName, unitG }) => ({ id, name, group, unitName, unitG }));
+
+  const activities = weekActivities.filter((a) => a.day === day);
+  const burned = activities.reduce((t, a) => t + a.kcal, 0);
+  const stepsToday = activities.reduce((t, a) => t + (a.steps ?? 0), 0);
+  const gymDaysWeek = new Set(weekActivities.filter((a) => isGymSession(a.type as ActivityType)).map((a) => a.day)).size;
+  const goalActivity = config.activity[p.goal];
+  const stepsGoal = goalActivity.steps?.[0] ?? null;
+  const stepsGoalKcal = stepsGoal ? stepsKcal(stepsGoal, plan.weightKg, profileRow.heightCm) : null;
+  const gymGoal = goalActivity.gymDays[0];
+  const compensateMin = walkMinutesToBurn(Math.max(0, -left.kcal), plan.weightKg);
 
   const mealNames = config.meals.map((m) => m.name);
   const orphan = items.filter((i) => !mealNames.includes(i.meal));
@@ -161,6 +183,89 @@ export default async function HoyPage({ searchParams }: { searchParams: Promise<
         );
       })}
 
+      <section className="card" aria-labelledby="actividad">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="actividad" className="text-lg font-semibold">Actividad</h2>
+          <p className="tabular-nums text-muted">{fmt(burned)} kcal quemadas</p>
+        </div>
+
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          {stepsGoal ? (
+            <div>
+              <p className="text-sm text-muted">Pasos</p>
+              <p className="tabular-nums">
+                <span className="font-medium">{fmt(stepsToday)}</span>
+                <span className="text-sm text-muted"> / {fmt(stepsGoal)}</span>
+              </p>
+              <Bar value={stepsToday} max={stepsGoal} label="Pasos" goal />
+              <p className="hint mt-1">La meta de pasos equivale a ~{fmt(stepsGoalKcal ?? 0)} kcal.</p>
+            </div>
+          ) : (
+            <div>
+              <p className="text-sm text-muted">Pasos</p>
+              <p className="tabular-nums font-medium">{fmt(stepsToday)}</p>
+              <p className="hint mt-1">En volumen no hay meta de pasos: caminá lo habitual.</p>
+            </div>
+          )}
+          {gymGoal > 0 && (
+            <div>
+              <p className="text-sm text-muted">Entrenamientos esta semana</p>
+              <p className="tabular-nums">
+                <span className="font-medium">{gymDaysWeek}</span>
+                <span className="text-sm text-muted"> / {gymGoal} días</span>
+              </p>
+              <Bar value={gymDaysWeek} max={gymGoal} label="Entrenamientos de la semana" goal />
+            </div>
+          )}
+        </div>
+
+        {activities.length > 0 && (
+          <ul className="mt-3">
+            {activities.map((a) => {
+              const t = a.type as ActivityType;
+              const detail =
+                t === "steps"
+                  ? `${fmt(a.steps ?? 0)} pasos`
+                  : [
+                      `${fmt(a.minutes)} min`,
+                      a.distanceKm ? `${a.distanceKm.toLocaleString("es-AR")} km` : null,
+                      a.intensity && t in ACTIVITIES ? ACTIVITIES[t as Exclude<ActivityType, "steps">].intensityLabels[a.intensity as "light"] : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ");
+              return (
+                <li key={a.id} className="flex items-center gap-3 border-b border-border py-2 last:border-0">
+                  <div className="mr-auto min-w-0">
+                    <p>{ACTIVITY_LABELS[t] ?? a.type}</p>
+                    <p className="text-sm text-muted tabular-nums">{detail} · {fmt(a.kcal)} kcal</p>
+                  </div>
+                  <form action={deleteActivity}>
+                    <input type="hidden" name="id" value={a.id} />
+                    <button type="submit" className="rounded px-2 py-1 text-sm text-muted hover:text-danger" aria-label={`Quitar ${ACTIVITY_LABELS[t] ?? a.type}`}>
+                      Quitar
+                    </button>
+                  </form>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        <AddActivityForm day={day} />
+
+        {status === "over" && p.goal !== "bulk" && (
+          <p className="mt-3 text-sm">
+            {compensateMin <= MAX_COMPENSATE_MIN
+              ? `Para compensar las ${fmt(-left.kcal)} kcal de más: ~${compensateMin} min de caminata rápida${burned > 0 ? ", además de lo que ya registraste" : ""}.`
+              : `Las ${fmt(-left.kcal)} kcal de más no se compensan razonablemente caminando hoy. Seguí con el plan normal mañana.`}
+          </p>
+        )}
+        <p className="hint mt-3">
+          Tu plan ya cuenta la actividad prevista (pasos y entrenamientos), así que lo que quemás no se suma a lo que podés comer:
+          sirve para ver si cumplís esa actividad. Las kcal son estimadas (±20 %).
+        </p>
+      </section>
+
       {orphan.length > 0 && (
         <section className="card">
           <h2 className="text-lg font-semibold">Otras comidas</h2>
@@ -182,9 +287,10 @@ export default async function HoyPage({ searchParams }: { searchParams: Promise<
   );
 }
 
-function Bar({ value, max, label }: { value: number; max: number; label: string }) {
+/** `goal`: barra de una meta a alcanzar (pasarse está bien), no de un tope. */
+function Bar({ value, max, label, goal = false }: { value: number; max: number; label: string; goal?: boolean }) {
   const pct = max > 0 ? Math.min(100, (value / max) * 100) : 0;
-  const over = value > max * 1.05;
+  const over = !goal && value > max * 1.05;
   return (
     <div
       role="meter"
