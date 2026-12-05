@@ -33,6 +33,7 @@ export function configToForm(c: NutritionConfig): Record<string, string> {
   }
   f.addedFatSharePct = String(c.addedFatSharePct);
   f.vegetablesMinG = String(c.vegetablesMinG);
+  f.proteinEvenPct = String(c.proteinEvenPct);
   return f;
 }
 
@@ -71,6 +72,7 @@ export function formToConfig(get: (key: string) => string | null | undefined): u
       })),
     addedFatSharePct: n("addedFatSharePct"),
     vegetablesMinG: n("vegetablesMinG"),
+    proteinEvenPct: n("proteinEvenPct"),
     activity: byGoal((g) => ({
       steps: get(`activity.${g}.stepsEnabled`) === "on" ? pair(`activity.${g}.steps`) : null,
       gymDays: pair(`activity.${g}.gymDays`),

@@ -77,8 +77,14 @@
   alimento y gramos, y agrega. Lo que no está en la tabla queda desmarcado. Solo aparece si está
   `ANTHROPIC_API_KEY` (modelo configurable con `PHOTO_MODEL`).
 
+- Reparto de la proteína entre comidas (/admin/config, "Proteína repartida en partes iguales"): un
+  % de la proteína del día va igual a todas las comidas y el resto sigue el % de calorías. Por defecto
+  0 % (igual que las calorías). Las kcal de cada comida no cambian: los carbohidratos compensan.
+  Se aplica al plan y a las metas por comida de /hoy.
+
 ## Próximo (a definir)
-- Opcional: repartir la proteína distinto que las calorías entre comidas.
+- Nada pendiente del plan original. Ideas a evaluar: progresión por ejercicio en un gráfico, metas
+  de pasos que se ajusten solas, recordatorios.
 
 ## Limitaciones a comunicar al usuario
 - Las calorías quemadas son estimaciones (±15–25 %); el plan se recalibra con el peso real.

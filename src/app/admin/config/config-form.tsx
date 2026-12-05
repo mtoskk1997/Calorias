@@ -166,6 +166,14 @@ export function ConfigForm({ initial }: { initial: Record<string, string> }) {
         {errorsFor("addedFatSharePct")}
         {errorsFor("vegetablesMinG")}
         <p className="hint">El resto de las grasas de cada comida lo aportan las proteínas y los carbohidratos.</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {num("proteinEvenPct", "Proteína repartida en partes iguales entre comidas", { suffix: "%" })}
+        </div>
+        {errorsFor("proteinEvenPct")}
+        <p className="hint">
+          0 % = la proteína sigue el % de calorías de cada comida. 100 % = la misma cantidad en todas. Los carbohidratos
+          de cada comida se ajustan para que sus calorías no cambien.
+        </p>
       </section>
 
       <button type="submit" disabled={pending} className="btn">Guardar nueva versión</button>

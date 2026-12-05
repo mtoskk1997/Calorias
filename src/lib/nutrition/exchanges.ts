@@ -133,18 +133,33 @@ export interface MealPlan {
 }
 
 /**
+ * Metas de cada comida. Calorías y grasas siguen el % de la comida. La proteína puede repartirse
+ * en parte por igual (`proteinEvenPct`): así las comidas chicas no quedan con muy poca. Los
+ * carbohidratos se recalculan para que las kcal de la comida no cambien (nunca negativos).
+ */
+export function mealTargets(daily: Macros, meals: Pick<Meal, "pct">[], proteinEvenPct = 0): Macros[] {
+  const even = Math.min(100, Math.max(0, proteinEvenPct)) / 100;
+  return meals.map((meal) => {
+    const share = meal.pct / 100;
+    const kcal = Math.round(daily.kcal * share);
+    const fatG = Math.round(daily.fatG * share);
+    if (even === 0) {
+      return { kcal, proteinG: Math.round(daily.proteinG * share), carbsG: Math.round(daily.carbsG * share), fatG };
+    }
+    const proteinG = Math.round(daily.proteinG * (even / meals.length + (1 - even) * share));
+    const carbsG = Math.max(0, Math.round((kcal - proteinG * 4 - fatG * 9) / 4));
+    return { kcal, proteinG, carbsG, fatG };
+  });
+}
+
+/**
  * Reparte los macros del día en comidas y, para cada una, calcula cuánto de cada alimento
  * cubre la meta de su grupo. Es un sistema de intercambios: se elige una opción por grupo.
  */
 export function buildMealPlans(daily: Macros, foods: Food[], config: NutritionConfig): MealPlan[] {
-  return config.meals.map((meal) => {
-    const share = meal.pct / 100;
-    const target: Macros = {
-      kcal: Math.round(daily.kcal * share),
-      proteinG: Math.round(daily.proteinG * share),
-      carbsG: Math.round(daily.carbsG * share),
-      fatG: Math.round(daily.fatG * share),
-    };
+  const targets = mealTargets(daily, config.meals, config.proteinEvenPct);
+  return config.meals.map((meal, i) => {
+    const target = targets[i];
     const available = foods.filter((f) => suitsMeal(f, meal.kind));
     const fatTarget = Math.round((target.fatG * config.addedFatSharePct) / 100);
 

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { addDays, APP_TIMEZONE, dayLabel, isIsoDay, todayIn } from "@/lib/date";
-import { diverseOptions, FOOD_GROUP_LABELS, formatGrams, formatPortion, type Macros } from "@/lib/nutrition/exchanges";
+import { diverseOptions, FOOD_GROUP_LABELS, formatGrams, formatPortion, type Macros, mealTargets } from "@/lib/nutrition/exchanges";
 import { dayStatus, remainingMacros, suggestCompletions, sumMacros } from "@/lib/nutrition/plate";
 import { listActiveFoods } from "@/server/foods";
 import { listDay } from "@/server/meal-log";
@@ -56,6 +56,7 @@ export default async function HoyPage({ searchParams }: { searchParams: Promise<
 
   const mealNames = config.meals.map((m) => m.name);
   const orphan = items.filter((i) => !mealNames.includes(i.meal));
+  const mealGoals = mealTargets(dailyTarget, config.meals, config.proteinEvenPct);
   const withPhoto = photoEnabled();
   const photoFoods = foods.map(({ id, name }) => ({ id, name }));
 
@@ -93,14 +94,9 @@ export default async function HoyPage({ searchParams }: { searchParams: Promise<
         )}
       </section>
 
-      {config.meals.map((meal) => {
+      {config.meals.map((meal, mealIndex) => {
         const mealItems = items.filter((i) => i.meal === meal.name);
-        const target: Macros = {
-          kcal: Math.round(dailyTarget.kcal * (meal.pct / 100)),
-          proteinG: Math.round(dailyTarget.proteinG * (meal.pct / 100)),
-          carbsG: Math.round(dailyTarget.carbsG * (meal.pct / 100)),
-          fatG: Math.round(dailyTarget.fatG * (meal.pct / 100)),
-        };
+        const target = mealGoals[mealIndex];
         const mealConsumed = sumMacros(mealItems);
         const mealLeft = remainingMacros(target, mealConsumed);
         const suggestions = suggestCompletions(mealLeft, foods, meal.kind, mealItems.map((i) => i.foodId));

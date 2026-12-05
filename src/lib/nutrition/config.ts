@@ -100,6 +100,11 @@ export const nutritionConfigSchema = z.object({
   addedFatSharePct: z.number().min(0).max(100).default(50),
   /** Mínimo de verduras por comida principal, en gramos. */
   vegetablesMinG: z.number().int().min(0).max(1000).default(150),
+  /**
+   * % de la proteína del día que se reparte en partes iguales entre las comidas; el resto sigue el %
+   * de calorías de cada comida. 0 = igual que las calorías. Los carbohidratos compensan las kcal.
+   */
+  proteinEvenPct: z.number().min(0).max(100).default(0),
   /** Evaluación del progreso con el peso real. */
   progress: z
     .object({
@@ -144,6 +149,7 @@ export const DEFAULT_NUTRITION_CONFIG: NutritionConfig = {
   meals: DEFAULT_MEALS,
   addedFatSharePct: 50,
   vegetablesMinG: 150,
+  proteinEvenPct: 0,
   progress: { minDays: 14, windowDays: 21, minWeighIns: 4, stepKcal: 150, maxTotalKcal: 500 },
 };
 

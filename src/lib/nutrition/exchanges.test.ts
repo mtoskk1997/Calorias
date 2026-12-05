@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_NUTRITION_CONFIG as cfg, nutritionConfigSchema, normalizeConfig } from "./config";
 import {
+  mealTargets,
   buildMealPlans,
   diverseOptions,
   type Food,
@@ -121,5 +122,41 @@ describe("diverseOptions y formatGrams", () => {
     expect(formatGrams(huevo, 100)).toBe("2 huevos (100 g)");
     expect(formatGrams(huevo, 80)).toBe("80 g");
     expect(formatGrams(pollo, 150)).toBe("150 g");
+  });
+});
+
+describe("mealTargets", () => {
+  const daily = { kcal: 2000, proteinG: 160, carbsG: 205, fatG: 60 }; // 640 + 820 + 540 = 2000 kcal
+  const meals = [{ pct: 25 }, { pct: 30 }, { pct: 15 }, { pct: 30 }];
+
+  it("con 0 % todo sigue el % de calorías", () => {
+    expect(mealTargets(daily, meals)[2]).toEqual({ kcal: 300, proteinG: 24, carbsG: 31, fatG: 9 });
+  });
+
+  it("con 100 % la proteína es igual en todas y los carbohidratos compensan las kcal", () => {
+    const t = mealTargets(daily, meals, 100);
+    expect(t.map((m) => m.proteinG)).toEqual([40, 40, 40, 40]);
+    expect(t.map((m) => m.kcal)).toEqual([500, 600, 300, 600]);
+    // Merienda: 300 − 40×4 − 9×9 = 59 kcal → 15 g de carbohidratos
+    expect(t[2]).toEqual({ kcal: 300, proteinG: 40, carbsG: 15, fatG: 9 });
+    // El total del día se mantiene (salvo redondeo).
+    expect(t.reduce((a, m) => a + m.proteinG, 0)).toBe(160);
+    expect(Math.abs(t.reduce((a, m) => a + m.carbsG, 0) - 205)).toBeLessThanOrEqual(2);
+  });
+
+  it("con 50 % mezcla ambos repartos", () => {
+    // Merienda: 160 × (0,5/4 + 0,5 × 0,15) = 32 g
+    expect(mealTargets(daily, meals, 50)[2].proteinG).toBe(32);
+  });
+
+  it("los carbohidratos nunca quedan negativos", () => {
+    const t = mealTargets({ kcal: 1200, proteinG: 200, carbsG: 20, fatG: 40 }, [{ pct: 10 }, { pct: 90 }], 100);
+    expect(t[0].carbsG).toBe(0);
+  });
+
+  it("una configuración guardada sin el campo usa 0 %", () => {
+    const viejo: Record<string, unknown> = structuredClone(cfg);
+    delete viejo.proteinEvenPct;
+    expect(normalizeConfig(viejo).proteinEvenPct).toBe(0);
   });
 });
