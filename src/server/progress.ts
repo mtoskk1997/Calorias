@@ -1,9 +1,11 @@
 import "server-only";
-import { and, asc, eq, gte, lt, sql } from "drizzle-orm";
+import { and, asc, eq, gte, lt, lte, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { bodyMeasurement, mealLog } from "@/db/schema";
+import { activityLog, bodyMeasurement, mealLog } from "@/db/schema";
 import { addDays, APP_TIMEZONE, todayIn } from "@/lib/date";
+import { computeBalance } from "@/lib/balance";
 import { dailyWeights, evaluateProgress, type WeighIn } from "@/lib/progress";
+import { type ActivityType, isGymSession } from "@/lib/training/activities";
 import { getGoalSince, getPlanDetail } from "./profile";
 
 /** Pesajes del usuario, uno por día. */
@@ -60,4 +62,30 @@ export async function getProgress(userId: string) {
     intake: { ...intake, targetKcal: planData.detail.targetKcal },
   });
   return { plan: planData, weighIns, today, goalSince, intake, evaluation };
+}
+
+/** Totales diarios de comidas y actividad en [from, to] (inclusive). */
+export async function getDailyTotals(userId: string, from: string, to: string) {
+  const [intake, activity] = await Promise.all([
+    db
+      .select({ day: mealLog.day, kcal: sql<number>`sum(${mealLog.kcal})`.mapWith(Number) })
+      .from(mealLog)
+      .where(and(eq(mealLog.userId, userId), gte(mealLog.day, from), lte(mealLog.day, to)))
+      .groupBy(mealLog.day),
+    db
+      .select({ day: activityLog.day, type: activityLog.type, kcal: activityLog.kcal })
+      .from(activityLog)
+      .where(and(eq(activityLog.userId, userId), gte(activityLog.day, from), lte(activityLog.day, to))),
+  ]);
+  return {
+    intake,
+    activity: activity.map((a) => ({ day: a.day, kcal: a.kcal, gym: isGymSession(a.type as ActivityType) })),
+  };
+}
+
+/** Balance de los últimos `days` días (hasta hoy) contra la meta y el mantenimiento del plan actual. */
+export async function getBalance(userId: string, plan: { targetKcal: number; maintenanceKcal: number }, days = 7) {
+  const today = todayIn(APP_TIMEZONE);
+  const totals = await getDailyTotals(userId, addDays(today, -(days - 1)), today);
+  return computeBalance({ to: today, days, today, ...plan, ...totals });
 }
