@@ -17,6 +17,7 @@
     "vercel-build": "node scripts/check-deploy-env.mjs && drizzle-kit migrate && next build"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "@electric-sql/pglite": "^0.6.1",
     "better-auth": "^1.7.29",
     "drizzle-orm": "^0.45.4",

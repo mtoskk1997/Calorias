@@ -42,6 +42,12 @@ Las dos cuentas son gratis. Cada vez que se sube un cambio a GitHub, Vercel vuel
    - **iPhone (Safari):** botón Compartir → **Agregar a inicio**.
    - **Android (Chrome):** menú ⋮ → **Instalar app** o **Agregar a pantalla principal**.
 
+## Activar la foto del plato (opcional)
+
+1. Creá una clave en console.anthropic.com → **API Keys** (se cobra por uso).
+2. En Vercel → Settings → Environment Variables, agregá `ANTHROPIC_API_KEY` con esa clave y hacé
+   Redeploy. Aparece el botón **Cargar con foto** en cada comida de Hoy. Sin la variable, no se muestra.
+
 ## Si algo falla
 
 - **El despliegue falla:** Deployments → el despliegue con error → **Build Logs**. Copiá las

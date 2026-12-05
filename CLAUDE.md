@@ -23,12 +23,13 @@ intercambiables, registra comidas y entrenamientos, y muestra el balance real.
 
 ## Estructura
 - `src/lib/nutrition/` — metabolismo basal, gasto diario, objetivos, macros (lógica pura)
-- `src/lib/training/` — calorías por ejercicio (MET), rutinas
+- `src/lib/training/` — calorías por ejercicio (MET), actividades, rutinas y progresión (`routines.ts`)
 - `src/db/` — esquema Drizzle y cliente (solo servidor, una instancia por proceso)
 - `src/server/` — acceso a datos y guardas de sesión (`requireUser`, `requireAdmin`)
-- `src/lib/progress.ts` — tendencia de peso y evaluación del progreso (lógica pura)
+- `src/lib/progress.ts` — tendencia de peso y evaluación del progreso; `src/lib/balance.ts` — balance diario (lógica pura)
+- `src/lib/nutrition/photo.ts` / `src/server/photo.ts` — foto del plato con la API de Claude (solo si hay `ANTHROPIC_API_KEY`)
 - `src/app/` — pantallas: `/ingresar`, `/perfil`, `/hoy` (registro del día: comidas y actividad), `/plan`,
-  `/progreso`, `/admin/config`, `/admin/alimentos`
+  `/progreso`, `/entrenar` (rutina y series), `/admin/config`, `/admin/alimentos`
 - `src/lib/auth.ts` / `auth-client.ts` — Better Auth servidor / cliente
 - `docs/` — plan del producto y decisiones
 
@@ -45,6 +46,8 @@ intercambiables, registra comidas y entrenamientos, y muestra el balance real.
   cambiar el peso no cambia el historial.
 - Las kcal de actividad registradas no se suman a la meta de comida: el plan ya cuenta la actividad
   prevista (`config.activity`). Se muestran como cumplimiento.
+- Guardar un entrenamiento (`workout`) crea su fila en `activity_log`; borrarlo la borra.
+- La foto del plato nunca registra sola: la IA propone y el usuario confirma.
 - "Hoy" se calcula en la zona horaria `APP_TIMEZONE` (por defecto America/Argentina/Buenos_Aires).
 - Campos nuevos en la configuración llevan `.default()` en el esquema: las versiones ya
   guardadas se leen con `normalizeConfig`.

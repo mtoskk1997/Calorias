@@ -60,10 +60,28 @@
   días de entrenamiento de la semana contra la meta). Si el día se pasa de la meta, se sugieren
   minutos de caminata rápida para compensar (hasta 90 min; más que eso no se aconseja).
 
+- Balance (/progreso): últimos 7 días con lo comido contra la meta, déficit promedio contra el
+  mantenimiento del plan (que ya incluye la actividad prevista) y cambio de peso que implica
+  (7.700 kcal ≈ 1 kg; solo con 3 días o más registrados; hoy no cuenta porque no terminó).
+- Rutinas (/entrenar): plantillas cuerpo completo 2 días, cuerpo completo 3 días y torso/piernas 4
+  días; la sugerida sale de los días de gimnasio del plan y el usuario puede elegir otra. Cada fila
+  tiene ejercicios intercambiables. Progresión doble: con el mismo peso se suman repeticiones hasta el
+  tope del rango en todas las series; ahí se sube el incremento del ejercicio (1–5 kg) y se vuelve al
+  mínimo. Si todas las series quedan debajo del mínimo, se baja ~10 %. En ejercicios con el peso del
+  cuerpo, al completar el rango se sugiere lastre o una variante más difícil. Rota los días (A → B →
+  C) según el último entrenamiento. Guardar un entrenamiento crea también la actividad "gimnasio"
+  del día (kcal y meta semanal); borrarlo borra esa actividad.
+- Etapa 2 — foto del plato (/hoy, botón "Cargar con foto" en cada comida): el navegador achica la
+  foto (1280 px, JPEG) y la API de Claude (visión + salida estructurada) devuelve alimentos de la
+  tabla con gramos estimados y confianza. Nada se guarda sin confirmar: el usuario marca, corrige
+  alimento y gramos, y agrega. Lo que no está en la tabla queda desmarcado. Solo aparece si está
+  `ANTHROPIC_API_KEY` (modelo configurable con `PHOTO_MODEL`).
+
 ## Próximo (a definir)
-- Rutinas de gimnasio (ejercicios, series y progresión).
-- Etapa 2: foto del plato.
 - Opcional: repartir la proteína distinto que las calorías entre comidas.
 
 ## Limitaciones a comunicar al usuario
 - Las calorías quemadas son estimaciones (±15–25 %); el plan se recalibra con el peso real.
+- Los gramos estimados desde una foto son aproximados (aceites y salsas casi no se ven): pesar la
+  comida sigue siendo lo más preciso.
+- El balance depende de registrar todo lo comido: si faltan cosas, el déficit parece mayor.

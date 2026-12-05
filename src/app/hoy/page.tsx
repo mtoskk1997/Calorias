@@ -12,6 +12,8 @@ import { requireUser } from "@/server/session";
 import { addSuggestion, deleteActivity, deleteMealItem } from "./actions";
 import { AddActivityForm } from "./add-activity-form";
 import { AddFoodForm } from "./add-food-form";
+import { PhotoMeal } from "./photo-meal";
+import { photoEnabled } from "@/server/photo";
 
 const fmt = (n: number) => Math.round(n).toLocaleString("es-AR");
 const SUGGESTIONS_PER_GROUP = 3;
@@ -54,6 +56,8 @@ export default async function HoyPage({ searchParams }: { searchParams: Promise<
 
   const mealNames = config.meals.map((m) => m.name);
   const orphan = items.filter((i) => !mealNames.includes(i.meal));
+  const withPhoto = photoEnabled();
+  const photoFoods = foods.map(({ id, name }) => ({ id, name }));
 
   return (
     <div className="space-y-6">
@@ -135,6 +139,7 @@ export default async function HoyPage({ searchParams }: { searchParams: Promise<
               const full = foods.find((x) => x.id === f.id)!;
               return f.group === "vegetable" || (meal.kind === "main" ? full.forMain : full.forSnack);
             })} />
+            {withPhoto && <PhotoMeal day={day} meal={meal.name} foods={photoFoods} />}
 
             {suggestions.length > 0 ? (
               <div className="mt-4 space-y-3 rounded-md bg-background p-3">
@@ -252,6 +257,9 @@ export default async function HoyPage({ searchParams }: { searchParams: Promise<
         )}
 
         <AddActivityForm day={day} />
+        <p className="hint mt-2">
+          ¿Fuiste al gimnasio? Anotalo en <Link href="/entrenar" className="underline">Entrenar</Link> con tus series: se suma acá solo.
+        </p>
 
         {status === "over" && p.goal !== "bulk" && (
           <p className="mt-3 text-sm">
