@@ -92,6 +92,8 @@ export const profile = pgTable("profile", {
   birthDate: date("birth_date", { mode: "date" }).notNull(),
   heightCm: doublePrecision("height_cm").notNull(),
   activityLevel: activityLevelEnum("activity_level").notNull(),
+  /** Rutina de gimnasio elegida (clave de ROUTINES). null = la sugerida según el plan. */
+  routine: text("routine"),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
@@ -220,4 +222,42 @@ export const activityLog = pgTable(
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
   (t) => [index("activity_log_user_day_idx").on(t.userId, t.day)],
+);
+
+/** Entrenamiento de gimnasio con su rutina. Crea también una fila en activity_log (kcal y meta semanal). */
+export const workout = pgTable(
+  "workout",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    day: date("day", { mode: "string" }).notNull(),
+    routine: text("routine").notNull(),
+    routineDay: text("routine_day").notNull(),
+    minutes: doublePrecision("minutes").notNull(),
+    activityLogId: integer("activity_log_id").references(() => activityLog.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("workout_user_day_idx").on(t.userId, t.day)],
+);
+
+/** Series de un entrenamiento. */
+export const workoutSet = pgTable(
+  "workout_set",
+  {
+    id: serial("id").primaryKey(),
+    workoutId: integer("workout_id")
+      .notNull()
+      .references(() => workout.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    slot: integer("slot").notNull(),
+    exercise: text("exercise").notNull(),
+    setNo: integer("set_no").notNull(),
+    reps: integer("reps").notNull(),
+    weightKg: doublePrecision("weight_kg"),
+  },
+  (t) => [index("workout_set_user_exercise_idx").on(t.userId, t.exercise, t.workoutId)],
 );
